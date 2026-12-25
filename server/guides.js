@@ -28,7 +28,8 @@ const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'publi
 
 /** Extension-less address → file under `public/guides/`. */
 export const GUIDES = Object.freeze({
-    '/guides/vr-headsets': 'vr-headsets.html'
+    '/guides/vr-headsets': 'vr-headsets.html',
+    '/guides/xr-porn': 'xr-porn.html'
 });
 
 export const guidePath = (file) => path.join(DIR, file);

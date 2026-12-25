@@ -412,6 +412,7 @@ test('a guide cannot be indexable while it is still a draft', () => {
 
 test('the sitemap lists a guide only once it stops saying noindex', () => {
     const files = {
+        'xr-porn.html': '<meta name="robots" content="noindex, follow" />',
         'vr-headsets.html': '<meta name="robots" content="noindex, follow" />'
     };
     assert.deepEqual(publishedGuides((f) => files[f]), []);
@@ -426,6 +427,24 @@ test('the sitemap lists a guide only once it stops saying noindex', () => {
         }),
         []
     );
+});
+
+test('the directory and both published guides form a crawlable path with or without the app', () => {
+    const intro = INDEX.match(/<section class="directory-intro"[^>]*>([\s\S]*?)<\/section>/)[1];
+    assert.match(intro, /<h1[^>]*>XR porn and VR video directory<\/h1>/);
+    const routes = publishedGuides();
+    for (const route of ['/guides/xr-porn', '/guides/vr-headsets']) {
+        assert.ok(routes.includes(route));
+        assert.ok(intro.includes(`href="${route}"`));
+        const html = read(path.join('public', 'guides', GUIDES[route]));
+        assert.equal(html.match(/<h1\b/g)?.length, 1);
+        const article = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
+            ['@graph'].find((item) => item['@type'] === 'Article');
+        assert.equal(article.mainEntityOfPage, 'https://lustxr.com' + route);
+        assert.equal(article.isFamilyFriendly, false);
+        assert.ok(html.includes('href="/"'));
+        assert.ok(html.includes(route.endsWith('xr-porn') ? 'href="/guides/vr-headsets"' : 'href="/guides/xr-porn"'));
+    }
 });
 
 test('the guides link only to addresses something serves', () => {

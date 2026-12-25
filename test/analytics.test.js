@@ -501,7 +501,7 @@ test('the watch is installed before boot waits on anything', () => {
  * session the property had ever recorded and every Florida age-gate pass, so
  * without this the reports describe the person building the site.
  */
-const PAGES = ['index.html', 'live.html', 'public/guides/vr-headsets.html',
+const PAGES = ['index.html', 'live.html', 'public/guides/vr-headsets.html', 'public/guides/xr-porn.html',
     ...['terms', 'support', 'privacy', 'dmca', '2257'].map((page) => `public/legal/${page}.html`)];
 
 const tag = readFileSync(new URL('../public/site-metrics.js', import.meta.url), 'utf8');

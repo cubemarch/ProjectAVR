@@ -234,6 +234,8 @@ export class BrowseUI extends pc.EventHandler {
             .filter(Boolean)
             .join(' ');
 
+        // Preserve the same crawlable heading and links when the catalogue mounts.
+        const intro = this.mount.querySelector('.directory-intro');
         this.mount.innerHTML = `
             ${this._headerHtml()}
             <main id="browse-main" class="${mainClass}">
@@ -327,6 +329,7 @@ export class BrowseUI extends pc.EventHandler {
                  aria-label="Performer profile" hidden></div>
         `;
 
+        if (intro && AFFILIATES_ONLY) this.mount.querySelector('#browse-main').prepend(intro);
         this.header = this.mount.querySelector('.site-header');
         this.shelvesEl = this.mount.querySelector('#shelves');
         this.modalEl = this.mount.querySelector('#detail-modal');

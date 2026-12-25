@@ -7,7 +7,7 @@
     const path = location.pathname.replace(/\.html$/, '').replace(/^\/legal\//, '/');
     const pages = new Map([
         ['/', 'Home'], ['/index', 'Home'], ['/creator', 'Creator'], ['/profile', 'Profile'],
-        ['/guides/vr-headsets', 'Headset guide'], ['/terms', 'Terms'], ['/privacy', 'Privacy'],
+        ['/guides/vr-headsets', 'Headset guide'], ['/guides/xr-porn', 'VR format guide'], ['/terms', 'Terms'], ['/privacy', 'Privacy'],
         ['/2257', '2257'], ['/dmca', 'DMCA'], ['/support', 'Support']
     ]);
     // Never report a channel handle, live room, title, pairing code or fragment.

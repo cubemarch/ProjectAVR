@@ -3444,6 +3444,21 @@ body.is-profile {
  * hero hidden, the partner panel would start underneath the header, so the
  * space it was relying on has to be put back explicitly.
  */
+.directory-intro {
+    margin: 0 4vw;
+    padding: 18px 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+}
+.directory-intro h1 { margin: 0; font-size: clamp(20px, 2vw, 28px); letter-spacing: -.025em; line-height: 1.2; }
+.directory-intro p { margin: 5px 0 0; font-size: 14px; line-height: 1.45; color: #c1bfcc; }
+.directory-intro nav { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.directory-intro a { font-size: 14px; color: #c7baff; padding: 6px 0; text-underline-offset: 4px; }
+.directory-intro a:hover { color: white; }
+
 #browse-main.affiliates-only {
     padding-top: var(--header-h);
 }
