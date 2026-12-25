@@ -51,6 +51,11 @@ export function coveredPicture(start, stop) {
     // Clicking an advert has to reach the advertiser — that is what was sold.
     if (start.closest(AD)) return null;
 
+    // The room link sits over its sibling preview. Replay the link after
+    // the gate so navigation still uses its native target and sponsored rel.
+    if (start.matches?.('.cam-room-link') &&
+        COVERED.test(imageUrl(start.parentElement?.querySelector('.cam-art img')))) return start;
+
     // Walk up rather than test the target alone: the click usually lands on
     // the `<img>`, but a card with a background-image swallows it on the
     // wrapper, and an overlaid caption or duration badge swallows it on a

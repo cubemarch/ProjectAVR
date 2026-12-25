@@ -23,11 +23,8 @@ import { EVENTS, track as report, observePartner, trackSearch } from '../analyti
  *   Off-screen cards, a backgrounded tab and `prefers-reduced-motion` all stop
  *   it completely.
  *
- *   **Watching happens here.** The partner's embeddable player is the white
- *   label: a real room, on our page, that still pays. Clicking a card opens it
- *   in a theatre rather than navigating away. Middle-click, ⌘-click and "open
- *   in new tab" still go to the partner, because the card is a real anchor and
- *   only an unmodified left click is intercepted.
+ *   Embedded rooms open in a theatre with a separate sponsored link.
+ *   Rooms without an embed use a native outbound link on the card.
  *
  * ## What this does not do
  *
@@ -586,11 +583,9 @@ export class CamShelf {
     /**
      * One room.
      *
-     * An anchor, for the same reason every other card here is one: `rel` is
-     * the disclosure and it only means anything on a link, and middle-click,
-     * "open in new tab" and a screen reader all work without being
-     * reimplemented. The theatre is layered on top of that by intercepting
-     * exactly one gesture — see {@link _bind}.
+     * Keep the preview independent of the action. Browsers can hide a
+     * sponsored link without collapsing the entire room listing. Embedded
+     * playback is a local dialog action with its own button.
      *
      * The art box has a fixed 4:3 aspect ratio in CSS and the image is sized
      * to it, so a card occupies its final height before its thumbnail
@@ -610,10 +605,7 @@ export class CamShelf {
             : `Open ${room.name}'s room at Chaturbate`;
 
         return `
-            <a class="card cam-card" href="${escapeHtml(room.href)}"
-               target="_blank" rel="${AFFILIATE_LINK_REL}"
-               data-cam="${escapeHtml(room.username)}"
-               aria-label="${escapeHtml(label)}">
+            <article class="card cam-card" data-cam="${escapeHtml(room.username)}">
                 <div class="cam-art">
                     <img src="${escapeHtml(room.thumb)}" alt=""
                          loading="lazy" decoding="async" referrerpolicy="no-referrer" />
@@ -635,7 +627,13 @@ export class CamShelf {
                          reserved the space for it. -->
                     <p class="cam-subject">${escapeHtml(room.subject || '')}</p>
                 </div>
-            </a>`;
+                ${room.embed
+                    ? `<button type="button" class="cam-room-play" aria-haspopup="dialog"
+                               aria-label="${escapeHtml(label)}"></button>`
+                    : `<a class="cam-room-link" href="${escapeHtml(room.href)}"
+                          target="_blank" rel="${AFFILIATE_LINK_REL}"
+                          aria-label="${escapeHtml(label)}"></a>`}
+            </article>`;
     }
 
     /* -------------------------------------------------------- suggestions -- */
@@ -806,24 +804,29 @@ export class CamShelf {
             });
         }
 
-        // One listener for the row rather than one per card, and it defers to
-        // the browser for everything except a plain click: a modified click is
-        // a deliberate request for a new tab, and hijacking it to open a
-        // dialog is the behaviour that makes people stop trusting links.
-        track?.addEventListener('click', (event) => {
-            const anchor = event.target.closest?.('.cam-card');
-            if (!anchor) return;
+        // If a remote preview fails, try the covered thumbnail once.
+        track?.addEventListener('error', (event) => {
+            const img = event.target;
+            if (img.tagName !== 'IMG' || !/^https?:/i.test(img.getAttribute('src') || '')) return;
+            const username = img.closest('.cam-card')?.dataset.cam;
+            if (username && new URL(img.src).origin !== location.origin) {
+                img.src = `/api/cams/thumb/${encodeURIComponent(username)}`;
+            }
+        }, true);
 
-            const room = this.rooms.find((r) => r.username === anchor.dataset.cam);
-            const modified =
-                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
+        track?.addEventListener('click', (event) => {
+            const action = event.target.closest?.('.cam-room-link, .cam-room-play');
+            if (!action) return;
+            const username = action.closest('.cam-card')?.dataset.cam;
+            const room = this.rooms.find((r) => r.username === username);
+            if (!room) return;
 
             // Both ways out of this handler are reported, and they are not the
             // same thing: the theatre keeps the visitor here, and everything
             // below leaves for the partner. Counting them together would make
             // an on-page player look like outbound traffic.
             const discovery = this.query ? 'search' : 'browse';
-            if (modified || !room?.embed) {
+            if (action.matches('.cam-room-link')) {
                 report(EVENTS.CAM_CLICK, { partner: 'Chaturbate', program: 'cam-rooms', discovery, from: 'card' });
                 return;
             }
@@ -831,7 +834,7 @@ export class CamShelf {
             report(EVENTS.CAM_OPEN, { partner: 'Chaturbate', program: 'cam-rooms', discovery });
 
             event.preventDefault();
-            this._openTheatre(room, anchor);
+            if (room.embed) this._openTheatre(room, action);
         });
 
         track?.addEventListener(

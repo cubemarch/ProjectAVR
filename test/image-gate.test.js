@@ -244,3 +244,12 @@ test('where a button is the law, the overlay is the button', () => {
 test('a visitor already through the gate never sees it', () => {
     assert.match(SRC, /ageOk\(\)/, 'the overlay no longer checks whether the visitor is verified');
 });
+
+test('a standalone room link gates its covered sibling and remains the replay target', () => {
+    const [card, link] = nest(node('article.cam-card'), node('a.cam-room-link'));
+    link.matches = (selector) => selector === '.cam-room-link';
+    card.querySelector = () => node('img', { src: '/api/cams/thumb/example' });
+    assert.equal(coveredPicture(link, null), link);
+    card.querySelector = () => node('img', { src: 'https://example.org/frame.jpg' });
+    assert.equal(coveredPicture(link, null), null);
+});
