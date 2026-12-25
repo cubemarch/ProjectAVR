@@ -7,6 +7,9 @@ import {
     AFFILIATE_GROUPS,
     AFFILIATE_LINK_REL,
     AFFILIATE_STOREFRONTS,
+    VRPORN,
+    VRPORN_URL,
+    fetchAffiliateRow,
     SCENE_SEARCH,
     fetchAffiliates,
     searchScenes,
@@ -244,6 +247,30 @@ export class BrowseUI extends pc.EventHandler {
                      well would put both pills on the page twice. -->
                 ${AFFILIATES_ONLY ? '' : this._mastheadHtml()}
                 ${AFFILIATES_ONLY ? '' : '<div id="billboard-slot"></div>'}
+                <section id="vrporn-vod" class="shelf affiliate-shelf" data-program="${VRPORN.id}"
+                         data-partner="${VRPORN.partner}" aria-labelledby="vrporn-heading">
+                    <div class="shelf-head">
+                        <h2 id="vrporn-heading">${VRPORN.title}</h2>
+                        <a class="vrporn-all" href="${escapeHtml(VRPORN_URL)}"
+                           data-storefront="${VRPORN.id}" data-partner="${VRPORN.partner}" data-from="shelf"
+                           target="_blank" rel="${AFFILIATE_LINK_REL}">VRPorn.com ↗</a>
+                        <span class="vrporn-disclosure">Paid links</span>
+                        <div class="vrporn-tools" hidden>
+                            <input type="search" aria-label="Search VRPorn titles" placeholder="Search VR titles" maxlength="100" />
+                            <select aria-label="Sort VRPorn titles">
+                                <option value="featured">Featured</option>
+                                <option value="longest">Longest</option>
+                                <option value="az">A–Z</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="vrporn-status" role="status">Loading VR videos…</div>
+                    <div class="shelf-viewport" hidden>
+                        <button class="shelf-arrow prev" type="button" aria-label="Previous VR videos">${icons.chevronLeft({ size: 24 })}</button>
+                        <div class="shelf-track"></div>
+                        <button class="shelf-arrow next" type="button" aria-label="Next VR videos">${icons.chevronRight({ size: 24 })}</button>
+                    </div>
+                </section>
                 ${this._camShelfHtml()}
 
                 <!-- Below the cam shelf, not above it. The skyscraper is
@@ -869,6 +896,44 @@ export class BrowseUI extends pc.EventHandler {
         }
 
         this._renderAffiliates();
+    }
+
+    async refreshVrPorn() {
+        const shelf = this.mount.querySelector('#vrporn-vod');
+        if (!shelf) return;
+        const status = shelf.querySelector('.vrporn-status');
+        const items = await fetchAffiliateRow(VRPORN).catch(() => []);
+        if (!items.length) {
+            status.textContent = 'The list is temporarily unavailable. Browse VRPorn.com using the link above.';
+            return;
+        }
+        const input = shelf.querySelector('input');
+        const sort = shelf.querySelector('select');
+        const viewport = shelf.querySelector('.shelf-viewport');
+        const track = shelf.querySelector('.shelf-track');
+        const render = () => {
+            const term = input.value.trim().toLowerCase();
+            const results = items.filter((item) => item.title.toLowerCase().includes(term));
+            if (sort.value === 'longest') results.sort((a, b) => (b.durationMs || 0) - (a.durationMs || 0));
+            if (sort.value === 'az') results.sort((a, b) => a.title.localeCompare(b.title));
+            shelf.dataset.discovery = term ? 'search' : 'browse';
+            track.innerHTML = results.map((item) => this._affiliateCardHtml(item)).join('');
+            track.scrollLeft = 0;
+            viewport.hidden = !results.length;
+            status.hidden = !term;
+            status.textContent = results.length ? `${results.length} of ${items.length} videos` : 'No matching VR titles. Try fewer words.';
+            return results.length;
+        };
+        let timer;
+        input.addEventListener('input', () => {
+            const count = render();
+            clearTimeout(timer);
+            timer = setTimeout(() => trackSearch(input.value, 'vrporn', count, 'typed', VRPORN.partner), SCENE_QUERY_DEBOUNCE_MS);
+        });
+        sort.addEventListener('change', render);
+        shelf.querySelector('.vrporn-tools').hidden = false;
+        this._bindShelfArrows(shelf);
+        render();
     }
 
     _renderAffiliates() {
@@ -3041,7 +3106,8 @@ export class BrowseUI extends pc.EventHandler {
     _bindShelfArrows(root = this.shelvesEl) {
         if (!root) return;
 
-        root.querySelectorAll('.shelf').forEach((shelf) => {
+        const shelves = root.matches('.shelf') ? [root] : root.querySelectorAll('.shelf');
+        shelves.forEach((shelf) => {
             const track = shelf.querySelector('.shelf-track');
 
             shelf.querySelector('.prev').addEventListener('click', () => {

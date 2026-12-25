@@ -121,6 +121,7 @@ async function boot() {
     // not hold up the page. Called here and nowhere else — the partner rows
     // are the same for every visitor, signed in or not, so no session change
     // can alter them.
+    browse.refreshVrPorn();
     browse.refreshAffiliates();
 
     // Same reasoning, separately: the cam feed goes through our own server and

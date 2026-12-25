@@ -3882,6 +3882,32 @@ body.is-profile {
     font-size: 17px;
 }
 
+/* Landscape VR posters, unlike the portrait box art on the studio shelves. */
+#vrporn-vod { margin: 12px 0 26px; }
+#vrporn-vod .shelf-head { flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+#vrporn-vod .affiliate-card { width: clamp(234px, 22vw, 340px); }
+#vrporn-vod .affiliate-art { aspect-ratio: 16 / 9; }
+#vrporn-vod .affiliate-art img { object-fit: contain; }
+.vrporn-all { color: #c7baff; font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
+.vrporn-disclosure, .vrporn-status { font-size: 13px; color: #bbb9c7; }
+.vrporn-status { margin: 0 4vw 10px; }
+.vrporn-tools:not([hidden]) { display: flex; gap: 8px; margin-left: auto; }
+.vrporn-tools :is(input, select) {
+    border: 1px solid #484753;
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: #f4f4fa;
+    background: #1b1b24;
+    font: inherit;
+    font-size: 14px;
+    min-width: 0;
+}
+.vrporn-tools input::placeholder { color: #bdbbc9; }
+@media (max-width: 820px) {
+    .vrporn-tools { width: 100%; }
+    .vrporn-tools input { flex: 1; font-size: 16px; }
+}
+
 /* Who the click leaves for, stated on the row as well as on every card. Uses
    the shared `.badge` shape so it is read as the same kind of marker as the
    VR and 3D tags, rather than as a second visual language. */

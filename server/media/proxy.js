@@ -66,6 +66,13 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
  */
 const HOSTS = ['i.bang.com', 'pic.aebn.net'];
 
+// VRPorn serves resized posters through its own site. Pin both the image
+// transformer and the embedded origin, never arbitrary URLs on the apex.
+export function isVrPornPoster(raw) {
+    return typeof raw === 'string' && raw.length < 1024 && !raw.includes('/../') &&
+        /^https:\/\/vrporn\.com\/cdn-cgi\/image\/w=756,h=424,f=jpeg,q=85,fit=cover\/https:\/\/(?:cdn\.vrporn\.com\/videos\/[\w./-]+|freevideos\.vrporn\.com\/[a-f0-9-]+\/poster)\.(?:jpe?g|png|webp)$/.test(raw);
+}
+
 /** How many bytes of the digest ride in the URL. 128 bits is not brute-forced. */
 const SIG_BYTES = 16;
 
@@ -108,6 +115,7 @@ export function allowedImage(raw) {
     }
 
     if (url.protocol !== 'https:') return null;
+    if (isVrPornPoster(url.href)) return url.href;
 
     const host = url.hostname.toLowerCase();
     const ok = HOSTS.some((h) => host === h || host.endsWith(`.${h}`));

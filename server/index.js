@@ -30,6 +30,7 @@ import { mountRecordings } from './routes/recordings.js';
 import { mountStars } from './routes/stars.js';
 import { mountCams } from './routes/cams.js';
 import { mountBang } from './routes/bang.js';
+import { mountVrPorn } from './routes/vrporn.js';
 import { mountAebn } from './routes/aebn.js';
 import { mountMedia } from './routes/media.js';
 import { mountHouseAds } from './routes/house.js';
@@ -458,6 +459,7 @@ mountRecordings(app);
 mountStars(app);
 mountCams(app);
 mountBang(app);
+mountVrPorn(app);
 mountAebn(app);
 
 // Covers partner artwork for a visitor who has not verified. Mounted beside

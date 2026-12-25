@@ -85,6 +85,14 @@
  * and nothing downstream touches the casing.
  */
 
+// Kept separate from the lower groups so this shelf can load independently.
+export const VRPORN_URL = 'https://vrporn.com/?link_data=eyJvZmZlcl9pZCI6IjMwIiwiYWZmX2lkIjoiMTI5MzkiLCJjYW1wYWlnbl9pZCI6IiIsImxpbmtfaWQiOiI2OTgzMiIsImNsaWNrX2lkIjoiYTM4YjE5ZTItOWJlMS00OTNiLWIzZGMtNWEwNWQ0ZmI5OGNjIiwiY3JlYXRpdmVfaWQiOiI5MiIsInR5cGUiOiJsYW5kaW5nIn0%3D';
+export const VRPORN = Object.freeze({
+    id: 'vrporn-vod', kind: 'vod', partner: 'VRPorn.com', title: 'VR videos on demand',
+    api: '/api/vrporn', proxied: true, list: 'items', adapter: 'vrporn',
+    linkOrigin: 'https://vrporn.com', query: Object.fromEntries(new URL(VRPORN_URL).searchParams)
+});
+
 /** @type {AffiliateProgram[]} */
 export const AFFILIATE_PROGRAMS = [
     /*
@@ -388,6 +396,9 @@ export function storefrontUrl(storefront) {
 }
 
 const ADAPTERS = {
+    vrporn: (rows, program) => rows.map(({ path, image, title, durationMs }) => ({
+        id: program.id + ':' + path, path, image, title, durationMs
+    })),
     /**
      * AEBN's movie queue.
      *
