@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 /**
- * AEBN's three feeds, read through our own server so the artwork can be covered.
+ * AEBN's feeds, read through our own server so the artwork can be covered.
  *
  * The interesting property is not that the proxy works — it is that the
  * covering rewrite cannot miss an image. These three payloads have three
@@ -232,8 +232,10 @@ test('the feeds this route serves are the ones the programs ask for', () => {
     const map = feeds();
     const programs = AFFILIATE_PROGRAMS.filter((p) => p.api.startsWith('/api/aebn/'));
 
-    assert.equal(map.size, 3, 'three feeds');
-    assert.equal(programs.length, 3, 'and three programs reading them');
+    assert.deepEqual([...map.keys()], ['pitch', 'stars', 'newest', 'trending', 'exclusive']);
+    assert.equal(map.get('trending'), 'https://straight.aebn.com/straight/api/movies/trending');
+    assert.equal(map.get('exclusive'), 'https://straight.aebn.com/straight/api/movies/exclusive');
+    assert.equal(programs.length, map.size);
 
     for (const program of programs) {
         const segment = program.api.slice('/api/aebn/'.length);

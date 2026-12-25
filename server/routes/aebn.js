@@ -7,7 +7,7 @@ import { viewFor } from '../media/view.js';
 import { AFFILIATE_PROGRAMS } from '../../src/catalog/affiliates.js';
 
 /**
- * AEBN's three public feeds, proxied so their artwork can be covered.
+ * AEBN's public feeds, proxied so their artwork can be covered.
  *
  * These were read straight from the browser until 2026-10-20, and the reason
  * they moved is narrow: there is no credential here to protect — AEBN's feeds
@@ -68,7 +68,7 @@ const cache = new TtlCache(TTL_MS);
  * and that is the point of it: a list of field names is a list that goes out of
  * date the first time a partner adds a size, and the failure is silent and in
  * the wrong direction — one uncovered picture on a page that is supposed to
- * have none. Three feeds with three different shapes go through this one
+ * have none. Feeds with three different shapes go through this one
  * function and none of their shapes is written down.
  *
  * The cost of walking rather than selecting is that fields nothing renders get
@@ -145,7 +145,7 @@ export function mountAebn(app) {
 
     /**
      * Sized against a page load rather than a reader: the front page reads all
-     * three of these once and then stops, and every visitor shares one cached
+     * of these once and then stops, and every visitor shares one cached
      * upstream call, so the budget is for something looping.
      */
     router.get('/:feed', rateLimit({ windowMs: 60_000, max: 120 }), async (req, res) => {

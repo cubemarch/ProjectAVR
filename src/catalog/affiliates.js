@@ -22,7 +22,7 @@
  *     opened tab a live reference back to ours.
  *
  * What the widgets actually do is read a public JSON file and lay the results
- * out. So this file reads the same three files and the UI lays them out as our
+ * out. So this file reads the same feeds and the UI lays them out as our
  * own cards. The referral, theatre and sales-tool ids ride in the outbound URL
  * exactly where the widgets put them, so attribution is unchanged.
  *
@@ -49,13 +49,13 @@
  * @property {string} partner  who receives the click, named on every card
  * @property {string} api      JSON endpoint
  * @property {string} [linkOrigin]  where this program's links are allowed to
- *   point, if that is not the API's own origin. AEBN serves these three feeds
- *   from a CloudFront bucket but sends the clicks to their theatre host, so
+ *   point, if that is not the API's own origin. AEBN serves its star and pitch
+ *   feeds from a CloudFront bucket but sends the clicks to their theatre host, so
  *   the two are genuinely different and the bound has to be stated rather
  *   than inferred. Omitted means "same origin as the API", which is the
  *   stricter default and the right one for a new partner.
  * @property {string} [list]   the property holding the array, when the payload
- *   is an object wrapping one. AEBN's two chart feeds are bare arrays and the
+ *   is an object wrapping one. AEBN's chart feeds are bare arrays and the
  *   pitch feed is `{slides, intervalSeconds, …}`, so this cannot be assumed
  *   either way. Omitted means the payload must itself be an array.
  * @property {object} query    partner params copied onto every outbound URL
@@ -85,6 +85,22 @@
  * and nothing downstream touches the casing.
  */
 
+/** Build a shelf from an AEBN movie widget's queue ID. */
+function aebnMovieQueue(queueId, title) {
+    return {
+        id: `aebn-${queueId}`,
+        kind: 'vod',
+        title,
+        partner: 'AEBN',
+        api: `/api/aebn/${queueId}`,
+        upstream: `https://straight.aebn.com/straight/api/movies/${queueId}`,
+        linkOrigin: 'https://straight.aebn.com',
+        query: { salesToolId: '80', refid: 'AEBN-119817' },
+        proxied: true,
+        adapter: 'aebn'
+    };
+}
+
 // Kept separate from the lower groups so this shelf can load independently.
 export const VRPORN_URL = 'https://vrporn.com/?link_data=eyJvZmZlcl9pZCI6IjMwIiwiYWZmX2lkIjoiMTI5MzkiLCJjYW1wYWlnbl9pZCI6IiIsImxpbmtfaWQiOiI2OTgzMiIsImNsaWNrX2lkIjoiYTM4YjE5ZTItOWJlMS00OTNiLWIzZGMtNWEwNWQ0ZmI5OGNjIiwiY3JlYXRpdmVfaWQiOiI5MiIsInR5cGUiOiJsYW5kaW5nIn0%3D';
 export const VRPORN = Object.freeze({
@@ -96,7 +112,7 @@ export const VRPORN = Object.freeze({
 /** @type {AffiliateProgram[]} */
 export const AFFILIATE_PROGRAMS = [
     /*
-     * AEBN's three feeds, and why they stopped being read from the browser.
+     * AEBN's feeds, and why they stopped being read from the browser.
      *
      * They are public JSON with nothing in the URL worth hiding, so the reason
      * is not the one Bang has below. It is that a feed the browser fetches is
@@ -138,28 +154,14 @@ export const AFFILIATE_PROGRAMS = [
         proxied: true,
         adapter: 'aebnStars'
     },
-    {
-        id: 'aebn-newest',
-        kind: 'vod',
-        title: 'Newest On-Demand Movies',
-        partner: 'AEBN',
-        api: '/api/aebn/newest',
-        upstream: 'https://straight.aebn.com/straight/api/movies/newest',
-
-        // Stated rather than inferred now that `api` is our own path. It used
-        // to fall out of the API's origin; leaving it off after the move would
-        // have bounded these cards to *this* site, which is the one place an
-        // affiliate link must never point.
-        linkOrigin: 'https://straight.aebn.com',
-        query: { salesToolId: '80', refid: 'AEBN-119817' },
-        proxied: true,
-        adapter: 'aebn'
-    },
+    aebnMovieQueue('newest', 'Newest On-Demand Movies'),
+    aebnMovieQueue('trending', 'Trending On-demand Movies'),
+    aebnMovieQueue('exclusive', 'Exclusive On-demand Movies'),
 
     /*
      * Bang, and the one structural difference in this list.
      *
-     * The three above are read straight from the partner because there is
+     * The AEBN feeds above are read straight from the partner because there is
      * nothing in the request worth hiding — a referral id says who gets paid
      * and is in every outbound link on the page anyway. Bang authenticate with
      * an API key that *is* the account: it reads this catalogue, lists the
