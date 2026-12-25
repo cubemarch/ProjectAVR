@@ -86,6 +86,43 @@ export async function searchTables(api, days, now = new Date()) {
     return tables;
 }
 
+function summary(tables, days) {
+    const rows = (title) => tables.find((table) => table.title === title)?.rows || [];
+    const daily = rows('Daily traffic');
+    const overview = rows('Overview')[0];
+    if (!overview || !daily.length) return '';
+    const [users, fresh, sessions, engagement, , views] = overview;
+    const weeks = [];
+    const end = Date.parse(daily.at(-1)[0].replace(/^(....)(..)(..)$/, '$1-$2-$3'));
+    if (!Number.isFinite(end)) return '';
+    for (let offset = 0; offset < days; offset += 7) {
+        const last = end - offset * 86400000;
+        const first = last - Math.min(6, days - offset - 1) * 86400000;
+        const count = daily.reduce((total, row) => {
+            const date = Date.parse(row[0].replace(/^(....)(..)(..)$/, '$1-$2-$3'));
+            return total + (date >= first && date <= last ? Number(row[3]) : 0);
+        }, 0);
+        const label = (time) => new Date(time).toISOString().slice(0, 10);
+        weeks.unshift(`<tr><td>${label(first)} to ${label(last)}</td><td>${count}</td></tr>`);
+    }
+    const clicks = rows('Actions').filter(([event]) => outbound.includes(event))
+        .reduce((total, row) => total + Number(row[1]), 0);
+    const partners = new Map();
+    for (const [partner, , event, count] of rows('Partner exposure and clicks')) {
+        if (outbound.includes(event)) partners.set(partner, (partners.get(partner) || 0) + Number(count));
+    }
+    const breakdown = [...partners].sort((a, b) => b[1] - a[1])
+        .map(([partner, count]) => escape(partner) + ' (' + count + ')').join(', ');
+    const search = tables.find((table) => table.title.startsWith('Google Search by device'))?.rows;
+    const totals = search?.reduce(([clicks, views], row) => [clicks + Number(row[1]), views + Number(row[2])], [0, 0]);
+    return `<h2>Traffic and referrals</h2>
+    <p>${escape(users)} users, ${escape(fresh)} new users, ${escape(sessions)} sessions and ${escape(views)} page views. Engagement was ${escape(engagement)}.</p>
+    <p>${clicks} outbound clicks. ${breakdown}</p>
+    ${totals?.[1] ? `<p>Google Search delivered ${totals[0]} clicks from ${totals[1]} impressions (${format('CTR', totals[0] / totals[1])}). See the search tables for the separate reporting dates.</p>` : ''}
+    <h2>Weekly sessions through the last recorded day</h2>
+    <div><table><thead><tr><th>Period</th><th>Sessions</th></tr></thead><tbody>${weeks.join('')}</tbody></table></div>`;
+}
+
 export function render(tables, days, now = new Date()) {
     const sections = tables.map(({ title, fields, rows, total, error }) => {
         const heading = '<h2>' + escape(title) + '</h2>';
@@ -110,5 +147,5 @@ th{position:sticky;top:0;background:#233555;color:white;white-space:nowrap;text-
 Key event rate includes every key event in the property. Partner clicks measure referrals. They do not confirm sales.
 Placement views count once per page at 25% visibility.</p>
 <p>Google Search shows up to 250 rows per table, ending three days ago. Google can withhold rare queries.
-Site search uses broad categories. User totals can overlap between rows.</p>${sections.join('')}</main></html>`;
+Site search uses broad categories. User totals can overlap between rows.</p>${summary(tables, days)}${sections.join('')}</main></html>`;
 }
