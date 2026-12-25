@@ -481,6 +481,9 @@ async function onlineRooms(wm) {
         const results = Array.isArray(payload?.results) ? payload.results : [];
         const rooms = results.map(normalise).filter(Boolean);
 
+        // An empty global feed can be an upstream outage even on HTTP 200.
+        // Keep the previous list and apply the visitor's filters as usual.
+        if (!rooms.length) throw new Error('upstream returned no usable rooms');
         lastGood = rooms;
 
         return rooms;

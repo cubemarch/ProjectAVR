@@ -245,6 +245,8 @@ export class CamShelf {
         this.timer = null;
         this.countTimer = null;
         this.queryTimer = null;
+        this.retryTimer = null;
+        this.retryCount = 0;
         this.inflight = null;
         this.observer = null;
         this.theatre = null;
@@ -259,24 +261,36 @@ export class CamShelf {
             matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
-    /**
-     * Load the feed and draw the shelf. Once, on arrival.
-     *
-     * Silent on every failure. An unconfigured deployment, a partner outage
-     * and a blocked request are indistinguishable to a visitor and all three
-     * have the same right answer: there is no cam row, and the page says
-     * nothing about why.
-     */
+    /** Retry transient failures without remembering an outage as an absent shelf. */
     async refresh() {
         if (!this.mount) return;
+        clearTimeout(this.retryTimer);
+        const button = this.mount.querySelector('[data-cam-retry]');
+        if (button) button.disabled = true;
+        const pending = this._load('/api/cams');
+        const request = this.inflight;
+        const ok = await pending;
+        if (this.inflight !== request) return;
 
-        const ok = await this._load('/api/cams');
-
-        if (!ok) {
-            this.configured = false;
-            this.rooms = [];
+        if (!ok || (this.configured && !this.rooms.length)) {
+            this.mount.hidden = false;
+            this.mount.classList.remove('is-loading');
+            this.mount.innerHTML = `
+                <div class="shelf-head cam-head">
+                    <h2>Chaturbate live cams</h2>
+                    <span class="cam-count" role="status">${ok ? 'No rooms available right now.' : 'Couldn’t load live rooms.'}</span>
+                    <button type="button" class="pill" data-cam-retry>Try again</button>
+                </div>`;
+            this.mount.querySelector('[data-cam-retry]').addEventListener('click', () => {
+                this.retryCount = 0;
+                this.refresh();
+            });
+            const delay = [2000, 8000, 30000, 60000][this.retryCount++];
+            if (delay) this.retryTimer = setTimeout(() => this.refresh(), delay);
+            return;
         }
 
+        this.retryCount = 0;
         rememberCams(this.configured && this.rooms.length > 0);
 
         this._render();
@@ -340,6 +354,7 @@ export class CamShelf {
         this.inflight?.abort();
         this.inflight = new AbortController();
         const request = this.inflight;
+        const timeout = setTimeout(() => request.abort(), 15000);
 
         try {
             const res = await fetch(path, {
@@ -352,6 +367,7 @@ export class CamShelf {
 
             const data = await res.json();
             if (request.signal.aborted || asked !== this.query) return false;
+            if (typeof data?.configured !== 'boolean' || !Array.isArray(data.rooms)) return false;
 
             this.configured = data?.configured === true;
             this.rooms = Array.isArray(data?.rooms) ? data.rooms : [];
@@ -368,6 +384,8 @@ export class CamShelf {
             return true;
         } catch {
             return false;
+        } finally {
+            clearTimeout(timeout);
         }
     }
 
@@ -398,8 +416,8 @@ export class CamShelf {
         observePartner(this.mount, 'Chaturbate', 'cam-rooms');
         this.mount.innerHTML = `
             <div class="shelf-head cam-head">
-                <h2>Live now</h2>
-                <span class="badge partner">Chaturbate</span>
+                <h2>Chaturbate live cams</h2>
+                <span class="badge partner">Live now</span>
                 <div class="cam-search">
                     ${icons.search({ size: 14 })}
                     <!-- The placeholder is cut to fit the box rather than the
@@ -1273,6 +1291,7 @@ export class CamShelf {
 
     /** Release everything that outlives a render: timers, observers, listeners. */
     destroy() {
+        clearTimeout(this.retryTimer);
         this._stopRefresh();
         this._closeTheatre();
         this.observer?.disconnect();

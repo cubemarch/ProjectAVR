@@ -712,6 +712,11 @@ test('an upstream blip serves the last good list rather than emptying the row', 
     assert.equal(stale.status, 200, 'a partner outage took the page down with it');
     assert.equal(stale.body.rooms[0].username, 'stillhere');
 
+    _expireCamsCache();
+    stubUpstream([]);
+    const empty = await call('/api/cams');
+    assert.equal(empty.body.rooms[0].username, 'stillhere');
+
     delete process.env.AVR_CHATURBATE_WM;
 });
 
