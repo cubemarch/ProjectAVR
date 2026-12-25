@@ -6,7 +6,7 @@ import { allowPlayback, playbackAllowed } from './video-gate.js';
 // element in two methods here, and an import shadowed by a local would fail
 // at the call rather than at the import - silently, in the one kind of code
 // whose job is to report that something happened.
-import { EVENTS, track as report } from '../analytics.js';
+import { EVENTS, track as report, observePartner, trackSearch } from '../analytics.js';
 
 /**
  * Live cams: a shelf of rooms broadcasting right now, and a theatre to watch
@@ -294,27 +294,27 @@ export class CamShelf {
      * it for longer is the correct degraded state; blanking the shelf because
      * one keystroke's request was cancelled is not.
      */
-    async _requery() {
+    async _requery(method = 'typed') {
         // Read once, up front. The box is state the visitor can change while
         // this is in the air, and what the response means is what was asked
         // for — not what is in the box by the time it arrives.
         const asked = this.query;
 
-        // Here and not in the `input` listener, which fires per keystroke.
-        // This runs once the box has settled, so "blonde" is one search and
-        // not six. Clearing the box is not a search, and neither is arriving
-        // back at a term already reported — picking a suggestion sets the box
-        // to text that may be what was typed to summon it.
-        if (asked && asked !== this.reported) {
-            this.reported = asked;
-            report(EVENTS.SEARCH, { search_term: asked });
-        }
-
+        if (!asked) this.reported = '';
         const url = new URL('/api/cams', location.origin);
 
         if (asked) url.searchParams.set('q', asked);
 
-        if (await this._load(url.pathname + url.search, asked)) this._reflow();
+        const pending = this._load(url.pathname + url.search, asked);
+        const request = this.inflight;
+        const loaded = await pending;
+        if (request !== this.inflight || this.query !== asked) return;
+        if (asked && asked !== this.reported) {
+            const ok = loaded && this.configured;
+            trackSearch(asked, 'cams', ok ? this.matched : null, method, 'Chaturbate');
+            this.reported = ok ? asked : '';
+        }
+        if (loaded) this._reflow();
     }
 
     /**
@@ -339,6 +339,7 @@ export class CamShelf {
     async _load(path, asked = '') {
         this.inflight?.abort();
         this.inflight = new AbortController();
+        const request = this.inflight;
 
         try {
             const res = await fetch(path, {
@@ -350,6 +351,7 @@ export class CamShelf {
             if (!res.ok) throw new Error(String(res.status));
 
             const data = await res.json();
+            if (request.signal.aborted || asked !== this.query) return false;
 
             this.configured = data?.configured === true;
             this.rooms = Array.isArray(data?.rooms) ? data.rooms : [];
@@ -393,6 +395,7 @@ export class CamShelf {
             return;
         }
 
+        observePartner(this.mount, 'Chaturbate', 'cam-rooms');
         this.mount.innerHTML = `
             <div class="shelf-head cam-head">
                 <h2>Live now</h2>
@@ -763,7 +766,7 @@ export class CamShelf {
         this._reflow();
 
         clearTimeout(this.queryTimer);
-        this._requery();
+        this._requery('suggestion');
     }
 
     /* ----------------------------------------------------------- bindings -- */
@@ -801,12 +804,13 @@ export class CamShelf {
             // same thing: the theatre keeps the visitor here, and everything
             // below leaves for the partner. Counting them together would make
             // an on-page player look like outbound traffic.
+            const discovery = this.query ? 'search' : 'browse';
             if (modified || !room?.embed) {
-                report(EVENTS.CAM_CLICK, { partner: 'Chaturbate', from: 'card' });
+                report(EVENTS.CAM_CLICK, { partner: 'Chaturbate', program: 'cam-rooms', discovery, from: 'card' });
                 return;
             }
 
-            report(EVENTS.CAM_OPEN, { partner: 'Chaturbate' });
+            report(EVENTS.CAM_OPEN, { partner: 'Chaturbate', program: 'cam-rooms', discovery });
 
             event.preventDefault();
             this._openTheatre(room, anchor);
@@ -843,6 +847,7 @@ export class CamShelf {
 
         search.addEventListener('input', () => {
             this.query = search.value.trim();
+            if (!this.query) this.reported = '';
 
             // Draw now from what is in hand, ask properly in a moment. The
             // first of these is why the box does not feel like a network
@@ -1102,6 +1107,7 @@ export class CamShelf {
      * that page.
      */
     _openTheatre(room, anchor) {
+        const discovery = this.query ? 'search' : 'browse';
         this._closeTheatre();
 
         this.returnFocusTo = anchor;
@@ -1159,7 +1165,7 @@ export class CamShelf {
             // compared - the question worth answering about the theatre is
             // whether watching first makes the click out more likely.
             if (event.target.closest('.cam-theatre-out')) {
-                report(EVENTS.CAM_CLICK, { partner: 'Chaturbate', from: 'theatre' });
+                report(EVENTS.CAM_CLICK, { partner: 'Chaturbate', program: 'cam-rooms', discovery, from: 'theatre' });
             }
         });
 

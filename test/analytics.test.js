@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { EVENTS, regionOf, track } from '../src/analytics.js';
+import { EVENTS, observePartner, regionOf, track, trackSearch } from '../src/analytics.js';
 import { delayBand, inputOf, watchFirstInteraction } from '../src/first-interaction.js';
 
 /**
@@ -37,6 +37,7 @@ const interactionSource = readFileSync(new URL('../src/first-interaction.js', im
 const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 
 const callSites = [
+    ['analytics.js', analyticsSource],
     ['first-interaction.js', interactionSource],
     ['age-gate.js', gateSource],
     ['browse.js', browseSource],
@@ -209,23 +210,15 @@ test('nothing reported can identify a person', () => {
     }
 });
 
-test('the one parameter carrying what somebody typed is there on purpose', () => {
-    // `search_term` is the exception to the rule above and the only one. It is
-    // GA4's own parameter for its own search report, it is what a visitor
-    // asked a catalogue for rather than anything about them, and it arrives
-    // with nothing attached that could say who asked. Pinned so that removing
-    // it is a decision and adding a second one like it is a conversation.
-    //
-    // `text` is in the pattern on purpose and catches `textContent` — reading
-    // a parameter out of the rendered page is the shape this file is policing,
-    // whether or not the particular string is harmless today.
+test('only the central classifier supplies search_term, never a search box', () => {
     const content = callSites.flatMap(([file, src]) =>
         calls(src)
             .filter(({ params }) => /search_term|query|typed|text/.test(withoutLiterals(params)))
             .map(({ event }) => `${file}:${event}`)
     );
 
-    assert.deepEqual(content, ['cams.js:SEARCH']);
+    assert.deepEqual(content, ['analytics.js:SEARCH']);
+    assert.match(analyticsSource, /search_term: category,/);
 });
 
 test('the module says why, so the next person does not have to guess', () => {
@@ -379,9 +372,9 @@ test('a cam opened on the page is not counted as a visit to the partner', () => 
 });
 
 test('the cam search is reported once the box settles, not once per letter', () => {
-    const requery = camsSource.slice(camsSource.indexOf('async _requery() {'));
+    const requery = methodBody('_requery', camsSource);
 
-    assert.match(requery, /EVENTS\.SEARCH/, 'reported from the debounced path');
+    assert.match(requery, /trackSearch\(/, 'reported from the debounced path');
     assert.match(requery, /asked !== this\.reported/, 'and not again for a term already counted');
 
     // The `input` listener is the per-keystroke one. Nothing may report there.
@@ -395,7 +388,7 @@ test('cams imports the reporter under a name its own locals do not shadow', () =
     // `const track = this.mount.querySelector('.cam-track')` exists twice in
     // this file. Imported as `track`, every call inside those methods would
     // resolve to an element.
-    assert.match(camsSource, /import \{ EVENTS, track as report \}/, 'aliased at the import');
+    assert.match(camsSource, /import \{ EVENTS, track as report,/, 'aliased at the import');
     assert.ok(/const track = this\.mount\.querySelector\('\.cam-track'\)/.test(camsSource), 'because of these');
 });
 
@@ -511,27 +504,24 @@ test('the watch is installed before boot waits on anything', () => {
 const PAGES = ['index.html', 'live.html', 'public/guides/vr-headsets.html',
     ...['terms', 'support', 'privacy', 'dmca', '2257'].map((page) => `public/legal/${page}.html`)];
 
-const tagOf = (page) => {
-    const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
-    const start = html.lastIndexOf('<script>', html.indexOf("gtag('config', 'G-HK6Q0JBGTC')"));
-    return html.slice(start + '<script>'.length, html.indexOf('</script>', start));
-};
+const tag = readFileSync(new URL('../public/site-metrics.js', import.meta.url), 'utf8');
 
-/** Load the tag once at `search`, against `stored`, and return what it queued. */
-function loadTag(search, stored) {
-    const window = { dataLayer: undefined };
+function loadTag(search, stored, origin = 'http://localhost', pathname = '/', document = {}) {
+    const window = {};
     const localStorage = {
         getItem: (key) => stored.get(key) ?? null,
         setItem: (key, value) => stored.set(key, String(value))
     };
-    new Function('window', 'location', 'localStorage', 'document', tagOf('index.html'))(
-        window, { search, hostname: 'localhost' }, localStorage, {});
+    new Function('window', 'location', 'localStorage', 'document', tag)(
+        window, { search, hostname: new URL(origin).hostname, origin, pathname }, localStorage, document);
     return window.dataLayer.map((args) => [...args]);
 }
 
 test('every page carries the same tag, internal mark included', () => {
-    for (const page of PAGES) {
-        assert.equal(tagOf(page).trim(), tagOf('index.html').trim(), `${page} differs from index.html`);
+    for (const page of [...PAGES, 'server/comic.js']) {
+        const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
+        assert.equal(html.split('<script src="/site-metrics.js"></script>').length, 2, page);
+        assert.doesNotMatch(html, /googletagmanager|gtag\('config'/);
     }
 });
 
@@ -556,4 +546,81 @@ test('?internal=1 marks this browser until ?internal=0 clears it', () => {
 test('a browser with storage blocked still loads the tag', () => {
     const queued = loadTag('?internal=1', { get: () => { throw new Error('denied'); }, set: () => { throw new Error('denied'); } });
     assert.ok(queued.some(([command]) => command === 'config'));
+});
+
+test('only production fetches GA and page views retain safe campaign and referral data', () => {
+    const scripts = [];
+    const doc = {
+        referrer: 'https://www.google.com/search?q=secret&email=a@b.com',
+        createElement: () => ({}), head: { appendChild: (el) => scripts.push(el) }
+    };
+    const args = '?utm_source=newsletter&utm_medium=email&utm_campaign=launch-26&utm_content=a%40b.com&utm_term=secret&pair=12345';
+    for (const host of ['localhost', 'lustxr.com.example.org', 'preview.lustxr.com']) {
+        loadTag(args, new Map(), 'https://' + host, '/', doc);
+    }
+    for (const key of ['q', 's', 'search', 'query', 'keyword']) {
+        loadTag('?' + key + '=private', new Map(), 'https://lustxr.com', '/', doc);
+    }
+    assert.equal(scripts.length, 0);
+    for (const host of ['lustxr.com', 'www.lustxr.com']) {
+        const queue = loadTag(args, new Map(), 'https://' + host, '/live/private-room', doc);
+        const configs = queue.filter(([command]) => command === 'config');
+        assert.equal(configs.length, 1);
+        const [, id, fields] = configs[0];
+        assert.equal(id, 'G-HK6Q0JBGTC');
+        assert.equal(fields.page_location, 'https://' + host + '/live?utm_source=newsletter&utm_medium=email&utm_campaign=launch-26');
+        assert.equal(fields.page_referrer, 'https://www.google.com/');
+        assert.equal(fields.allow_google_signals, false);
+        assert.equal(fields.allow_ad_personalization_signals, false);
+        assert.doesNotMatch(JSON.stringify(queue), /secret|private|12345|b\.com/);
+    }
+    assert.equal(scripts.length, 2);
+    assert.ok(scripts.every((s) => s.src === 'https://www.googletagmanager.com/gtag/js?id=G-HK6Q0JBGTC'));
+    const other = loadTag('?internal=1', new Map(), 'https://lustxr.com', '/private-handle', doc);
+    assert.doesNotMatch(JSON.stringify(other), /private-handle/);
+});
+
+test('search text never leaves the classifier, and failures differ from zero hits', () => {
+    const sent = [];
+    globalThis.window = { gtag: (...args) => sent.push(args) };
+    try {
+        trackSearch('  ', 'cams', 0);
+        trackSearch('private@example.org', 'cams', 0, 'suggestion', 'Chaturbate');
+        trackSearch('VR private-name', 'catalogue', 82);
+        trackSearch('secret 4k phrase', 'library', null);
+    } finally {
+        delete globalThis.window;
+    }
+    assert.doesNotMatch(JSON.stringify(sent), /private|example|secret|phrase/);
+    assert.deepEqual(sent.map(([, event, p]) => [
+        event, p.search_surface, p.search_method, p.search_term, p.search_words, p.search_outcome, p.result_band
+    ]), [
+        ['search', 'cams', 'suggestion', 'other', 'one', 'empty', 'none'],
+        ['search', 'catalogue', 'typed', 'immersive', 'two', 'results', '51+'],
+        ['search', 'library', 'typed', 'quality', 'three_plus', 'error', undefined]
+    ]);
+});
+
+test('partner impressions require visibility and survive redraws without double counting', () => {
+    const sent = [];
+    let notify;
+    globalThis.window = { gtag: (...args) => sent.push(args) };
+    globalThis.IntersectionObserver = class {
+        constructor(cb) { notify = cb; }
+        observe() {}
+        unobserve() {}
+    };
+    try {
+        const target = { isConnected: true };
+        const second = { isConnected: true };
+        observePartner(target, 'Bang', 'bang-trending');
+        observePartner(second, 'Bang', 'bang-trending');
+        notify([{ target, intersectionRatio: 0.1 }]);
+        assert.equal(sent.length, 0);
+        notify([target, second].map((target) => ({ target, intersectionRatio: 0.5 })));
+        assert.deepEqual(sent, [['event', 'partner_view', { partner: 'Bang', program: 'bang-trending' }]]);
+    } finally {
+        delete globalThis.IntersectionObserver;
+        delete globalThis.window;
+    }
 });

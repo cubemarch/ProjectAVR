@@ -14,7 +14,7 @@ import {
 } from '../catalog/affiliates.js';
 import { AFFILIATES_ONLY, COMING_SOON_SHELVES } from '../site-mode.js';
 import { HEADSET_GUIDE } from '../guides.js';
-import { EVENTS, track } from '../analytics.js';
+import { EVENTS, observePartner, track, trackSearch } from '../analytics.js';
 import { adSlotHtml, bioCardAdHtml, fillAdSlots, nativeStripHtml } from '../ads/juicyads.js';
 import { CamShelf, camSkeletonHtml, camsExpected } from './cams.js';
 import {
@@ -136,6 +136,9 @@ export class BrowseUI extends pc.EventHandler {
         this._render();
         this._bindScroll();
         this._bindOutbound();
+        for (const link of this.mount.querySelectorAll('[data-storefront]')) {
+            observePartner(link, link.dataset.partner, link.dataset.storefront);
+        }
         this._bindScenePanel();
     }
 
@@ -171,11 +174,19 @@ export class BrowseUI extends pc.EventHandler {
                 track(EVENTS.STOREFRONT_CLICK, {
                     storefront: storefront.dataset.storefront,
                     partner: storefront.dataset.partner,
-                    from: storefront.dataset.from
+                    program: storefront.dataset.storefront,
+                    from: storefront.dataset.from || 'masthead'
                 });
                 return;
             }
 
+            const pitch = e.target.closest?.('.pitch-slide')?.closest('.pitch');
+            if (pitch) {
+                track(EVENTS.AFFILIATE_CLICK, {
+                    program: pitch.dataset.program, partner: pitch.dataset.partner, from: 'banner'
+                });
+                return;
+            }
             const card = e.target.closest?.('.affiliate-card, .star-card');
             if (!card) return;
 
@@ -197,6 +208,7 @@ export class BrowseUI extends pc.EventHandler {
             // reports the same event from `_bindSceneOutbound`.
             track(EVENTS.AFFILIATE_CLICK, {
                 program: shelf?.dataset.program,
+                discovery: shelf?.dataset.discovery || 'browse',
                 partner: shelf?.dataset.partner,
                 card: card.classList.contains('star-card') ? 'performer' : 'title',
                 from: 'card'
@@ -928,6 +940,9 @@ export class BrowseUI extends pc.EventHandler {
                     .join('');
             }
 
+            for (const shelf of this.affiliatesEl.querySelectorAll('.affiliate-shelf:not(.scene-search-results)')) {
+                observePartner(shelf, shelf.dataset.partner, shelf.dataset.program);
+            }
             this._bindShelfArrows(this.affiliatesEl);
             this._renderPitch(rows.find((row) => row.program.kind === 'pitch'));
             this._bindStarBios();
@@ -1013,6 +1028,7 @@ export class BrowseUI extends pc.EventHandler {
 
         input.addEventListener('input', () => {
             this.sceneQuery = input.value.trim();
+            if (!this.sceneQuery) this.sceneReported = '';
             this.scenePage = 1;
 
             clearTimeout(this.sceneQueryTimer);
@@ -1041,8 +1057,9 @@ export class BrowseUI extends pc.EventHandler {
             event.preventDefault();
             input.value = '';
             this.sceneQuery = '';
+            this.scenePage = 1;
             clearTimeout(this.sceneQueryTimer);
-            this._renderAffiliates();
+            this._requeryScenes();
         });
 
         select.addEventListener('change', () => {
@@ -1067,6 +1084,8 @@ export class BrowseUI extends pc.EventHandler {
     async _requeryScenes() {
         const sorted = this.sceneSort !== SCENE_SEARCH.sorts[0].id;
 
+        this.sceneInflight?.abort();
+        if (!this.sceneQuery) this.sceneReported = '';
         if (!this.sceneQuery && !sorted) {
             this.sceneResults = null;
             this._renderAffiliates();
@@ -1076,22 +1095,17 @@ export class BrowseUI extends pc.EventHandler {
         const query = this._sceneQueryNow();
         const asked = JSON.stringify(query);
 
-        // One per query, not one per letter: this is the debounced path, and
-        // the keystroke handler that redraws the grid deliberately does not
-        // report. The term itself is not sent — see `search_term` in
-        // `test/analytics.test.js` for the one call site that may send one.
-        track(EVENTS.SEARCH, { partner: SCENE_SEARCH.program.partner });
-
         this.sceneAsked = asked;
-        this.sceneInflight?.abort();
-        this.sceneInflight = new AbortController();
+        const request = new AbortController();
+        this.sceneInflight = request;
+        const stale = () => request.signal.aborted || JSON.stringify(this._sceneQueryNow()) !== asked;
 
         try {
-            const answer = await searchScenes(query, { signal: this.sceneInflight.signal });
+            const answer = await searchScenes(query, { signal: request.signal });
 
             // Two letters typed quickly are two requests, and they can land
             // out of order. The second one asked is the one on screen.
-            if (this.sceneAsked !== asked) return;
+            if (stale()) return;
 
             // Appended rather than replaced when this is a "more" press, so
             // the grid grows under the visitor instead of jumping to a page
@@ -1102,8 +1116,9 @@ export class BrowseUI extends pc.EventHandler {
                     : answer;
 
             this.sceneError = false;
+            this.sceneDiscovery = query.term ? 'search' : 'browse';
         } catch (err) {
-            if (err.name === 'AbortError' || this.sceneAsked !== asked) return;
+            if (err.name === 'AbortError' || stale()) return;
 
             // Kept, rather than blanked. A partner that failed one request is
             // not a reason to throw away results somebody is reading, and the
@@ -1111,6 +1126,12 @@ export class BrowseUI extends pc.EventHandler {
             this.sceneError = true;
         }
 
+        // Count the settled search once, excluding sort changes and pagination.
+        if (query.term && query.page === 1 && this.sceneReported !== query.term) {
+            const count = this.sceneError ? null : this.sceneResults.total || this.sceneResults.items.length;
+            trackSearch(query.term, 'catalogue', count, 'typed', SCENE_SEARCH.program.partner);
+            this.sceneReported = this.sceneError ? '' : query.term;
+        }
         this._renderSceneResults();
     }
 
@@ -1159,6 +1180,7 @@ export class BrowseUI extends pc.EventHandler {
 
         groups.innerHTML = `
             <section class="shelf affiliate-shelf scene-search-results${waiting ? ' is-stale' : ''}"
+                     data-discovery="${this.sceneDiscovery || 'browse'}"
                      data-program="${escapeHtml(program.id)}"
                      data-partner="${escapeHtml(program.partner)}">
                 <div class="shelf-head">
@@ -1188,6 +1210,9 @@ export class BrowseUI extends pc.EventHandler {
         }
 
         groups.querySelector('.scene-search-clear')?.addEventListener('click', () => {
+            clearTimeout(this.sceneQueryTimer);
+            this.sceneInflight?.abort();
+            this.sceneReported = '';
             this.sceneQuery = '';
             this.sceneSort = SCENE_SEARCH.sorts[0].id;
             this.sceneResults = null;
@@ -1334,6 +1359,9 @@ export class BrowseUI extends pc.EventHandler {
             </div>`;
 
         const pitch = slot.querySelector('.pitch');
+        pitch.dataset.partner = row.program.partner;
+        pitch.dataset.program = row.program.id;
+        observePartner(pitch, row.program.partner, row.program.id);
         const slides = [...pitch.querySelectorAll('.pitch-slide')];
         if (slides.length < 2) return;
 
@@ -1950,6 +1978,7 @@ export class BrowseUI extends pc.EventHandler {
             // here would be a record of what one person opened.
             track(EVENTS.SCENE_OPEN, {
                 program: shelf?.dataset.program,
+                discovery: shelf?.dataset.discovery || 'browse',
                 partner: shelf?.dataset.partner
             });
 
@@ -2193,6 +2222,7 @@ export class BrowseUI extends pc.EventHandler {
 
             track(EVENTS.AFFILIATE_CLICK, {
                 program: shelf?.dataset.program,
+                discovery: shelf?.dataset.discovery || 'browse',
                 partner: shelf?.dataset.partner,
                 card: 'title',
                 from: 'panel'
@@ -3112,11 +3142,16 @@ export class BrowseUI extends pc.EventHandler {
 
     _applySearch(query) {
         if (!query.trim()) {
+            this.libraryReported = '';
             this._renderShelves(this.catalog.rows);
             return;
         }
 
         const results = searchCatalog(this.catalog.items, query);
+        if (this.libraryReported !== query.trim()) {
+            trackSearch(query, 'library', results.length);
+            this.libraryReported = query.trim();
+        }
         this._renderShelves(
             results.length ? [{ title: `Results for "${query}"`, items: results }] : [],
             { empty: `Nothing in the library matches “${query}”` }

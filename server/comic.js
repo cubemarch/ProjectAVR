@@ -313,29 +313,7 @@ export function renderPage({ strip, published, canonical }) {
             }
         </style>
 
-        <!-- Analytics, the same as the guide's: GA4 behind the production-host
-             guard (see \`index.html\`), and Contentsquare. Both are disclosed
-             in the privacy policy. -->
-        <script>
-            window.dataLayer = window.dataLayer || [];
-            function gtag() {
-                window.dataLayer.push(arguments);
-            }
-            gtag('js', new Date());
-            try {
-                const internal = new URLSearchParams(location.search).get('internal');
-                if (internal === '1' || internal === '0') localStorage.setItem('avr:internal', internal);
-                if (localStorage.getItem('avr:internal') === '1') gtag('set', { traffic_type: 'internal' });
-            } catch {}
-            gtag('config', 'G-HK6Q0JBGTC');
-
-            if (location.hostname === 'lustxr.com' || location.hostname === 'www.lustxr.com') {
-                const tag = document.createElement('script');
-                tag.async = true;
-                tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-HK6Q0JBGTC';
-                document.head.appendChild(tag);
-            }
-        </script>
+        <script src="/site-metrics.js"></script>
         <script src="https://t.contentsquare.net/uxa/2e3ccfd49a95d.js" defer></script>
     </head>
     <body>

@@ -14,34 +14,7 @@
         <meta name="rating" content="RTA-5042-1996-1400-1577-RTA" />
         <meta name="robots" content="index, follow" />
         <link rel="stylesheet" href="/legal/page.css" />
-        <!-- Analytics, the same as the app's: GA4 behind the production-host
-             guard (see `index.html` for why), and Contentsquare, which the
-             app loads from `src/main.js`. Both are disclosed in the privacy
-             policy. -->
-        <script>
-            window.dataLayer = window.dataLayer || [];
-            function gtag() {
-                window.dataLayer.push(arguments);
-            }
-            gtag('js', new Date());
-            // Our own browsers. Opening any page once with `?internal=1` marks
-            // this browser and `?internal=0` clears it; GA's Internal Traffic
-            // data filter drops every hit that carries the mark. It goes by
-            // browser rather than IP so it holds on a VPN and on a phone.
-            try {
-                const internal = new URLSearchParams(location.search).get('internal');
-                if (internal === '1' || internal === '0') localStorage.setItem('avr:internal', internal);
-                if (localStorage.getItem('avr:internal') === '1') gtag('set', { traffic_type: 'internal' });
-            } catch {}
-            gtag('config', 'G-HK6Q0JBGTC');
-
-            if (location.hostname === 'lustxr.com' || location.hostname === 'www.lustxr.com') {
-                const tag = document.createElement('script');
-                tag.async = true;
-                tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-HK6Q0JBGTC';
-                document.head.appendChild(tag);
-            }
-        </script>
+        <script src="/site-metrics.js"></script>
         <script src="https://t.contentsquare.net/uxa/2e3ccfd49a95d.js" defer></script>
     </head>
     <body>
@@ -52,7 +25,7 @@
             </header>
 
             <h1>Privacy policy</h1>
-            <p class="updated">Last updated 12 November 2026</p>
+            <p class="updated">Last updated 25 December 2026</p>
 
             <div class="notice">
                 <strong>The short version.</strong> Browsing this site needs no account and we
@@ -142,7 +115,10 @@
             <h3>Analytics</h3>
             <p>
                 We use Google Analytics 4 to count visits and see which parts of the site are
-                used. It sets cookies and sends Google an identifier for your browser. It is
+                used. It sets cookies and sends Google an identifier for your browser. We measure
+                traffic sources, campaign labels, devices, partner clicks and how often searches
+                find results. Our search events use broad categories such as video format and
+                query length. We keep the text you enter out of those events. Analytics is
                 configured for aggregate measurement — we read it as totals, not as a record of
                 what any one person watched.
             </p>

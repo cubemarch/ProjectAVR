@@ -57,6 +57,9 @@ wire protocol described in **[docs/LIVE.md](docs/LIVE.md)**.
 
 ---
 
+For GA4 setup, campaign links and private marketing reports, see
+[docs/ANALYTICS.md](docs/ANALYTICS.md).
+
 ## Quick start
 
 ```bash

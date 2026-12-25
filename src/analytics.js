@@ -1,8 +1,8 @@
 /**
  * What this site measures, in one list.
  *
- * GA4 is loaded in `index.html` and `live.html` — the measurement id is in the
- * page source, and only the production hosts fetch the remote tag, so `gtag`
+ * GA4 is queued by `public/site-metrics.js` on each document. Only the
+ * production hosts fetch the remote tag, so `gtag`
  * exists everywhere but calls from a development server or a test run queue
  * onto `dataLayer` and are never drained. That is what makes {@link track}
  * safe to call from anywhere without an environment check of its own.
@@ -109,9 +109,62 @@ export const EVENTS = Object.freeze({
     /** A cam room actually followed out to the partner. */
     CAM_CLICK: 'cam_click',
 
-    /** The cam row's search box. GA4's recommended name, for its built-in report. */
+    /** A partner placement was visible at least once on this page. */
+    PARTNER_VIEW: 'partner_view',
+
+    /** A settled site search. Only controlled categories may leave the browser. */
     SEARCH: 'search'
 });
+
+// Classify locally. Even a suggested tag may be a name or a sensitive topic.
+// Never return a token from the input, even for unknown or malformed searches.
+function categoryOf(value) {
+    const words = value.toLowerCase().split(/\s+/);
+    if (words.some((w) => /^(vr|vr180|vr360|180|360|3d|stereo|sbs|fisheye)$/.test(w))) return 'immersive';
+    if (words.some((w) => /^(4k|6k|8k|hd|uhd|1080p|60fps)$/.test(w))) return 'quality';
+    if (words.some((w) => /^(quest|pico|headset|visionpro|webxr)$/.test(w))) return 'device';
+    if (words.some((w) => /^(live|cams?|webcam|stream)$/.test(w))) return 'live';
+    if (words.some((w) => /^(english|spanish|french|german|japanese|italian|portuguese)$/.test(w))) return 'language';
+    return 'other';
+}
+
+/** A missing count means a failed request. Zero means the search succeeded. */
+export function trackSearch(value, surface, count, method = 'typed', partner) {
+    const term = value.trim();
+    if (!term) return;
+    const words = term.split(/\s+/).length;
+    const category = categoryOf(term);
+    track(EVENTS.SEARCH, {
+        partner,
+        search_term: category,
+        search_surface: surface,
+        search_method: method,
+        search_words: words === 1 ? 'one' : words === 2 ? 'two' : 'three_plus',
+        search_outcome: count == null ? 'error' : count > 0 ? 'results' : 'empty',
+        result_band: count == null ? undefined : count === 0 ? 'none' : count <= 10 ? '1-10' : count <= 50 ? '11-50' : '51+'
+    });
+}
+
+const seen = new Set();
+let observer;
+const placements = new WeakMap();
+
+/** Once per placement per document, even if the feed refreshes or the UI redraws. */
+export function observePartner(element, partner, program) {
+    if (!element || !partner || !program || seen.has(program) || typeof IntersectionObserver !== 'function') return;
+    observer ??= new IntersectionObserver((entries) => {
+        for (const { target, intersectionRatio } of entries) {
+            if (!target.isConnected || intersectionRatio < 0.25) continue;
+            observer.unobserve(target);
+            const placement = placements.get(target);
+            if (!placement || seen.has(placement.program)) continue;
+            seen.add(placement.program);
+            track(EVENTS.PARTNER_VIEW, { partner: placement.partner, program: placement.program });
+        }
+    }, { threshold: 0.25 });
+    placements.set(element, { partner, program });
+    observer.observe(element);
+}
 
 /**
  * Report one thing that happened.

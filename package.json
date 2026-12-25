@@ -12,6 +12,7 @@
     "test": "node --test test/**/*.test.js services/censor/test/*.test.js",
     "start:cluster": "node --env-file-if-exists=.env server/cluster.js",
     "worker": "AVR_WORKER=1 node --env-file-if-exists=.env server/index.js",
+    "analytics": "node scripts/analytics/index.js",
     "indexnow": "node server/indexnow.js"
   },
   "repository": {
