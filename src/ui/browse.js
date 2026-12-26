@@ -600,6 +600,7 @@ export class BrowseUI extends pc.EventHandler {
             ['/privacy', 'Privacy'],
             ['/2257', '2257 statement'],
             ['/dmca', 'Content removal'],
+            ['/affiliates', 'Affiliate program'],
             ['/support', 'Support']
         ];
 

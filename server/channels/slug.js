@@ -247,7 +247,7 @@ const RESERVED_GROUPS = {
         'pricing', 'plans', 'plan', 'premium', 'pro', 'upgrade', 'subscribe',
         'subscription', 'checkout', 'cart', 'order', 'orders', 'invoice',
         'invoices', 'receipt', 'receipts', 'gift', 'gifts', 'promo', 'coupon',
-        'discount', 'affiliate', 'partners', 'advertise', 'advertising',
+        'discount', 'affiliate', 'affiliates', 'partners', 'advertise', 'advertising',
         'sponsor', 'sponsors', 'donate', 'tip', 'tips', 'ledger', 'wallet',
         'balance', 'topup', 'top-up', 'purchase', 'purchases', 'earnings',
         'payout'

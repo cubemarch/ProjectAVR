@@ -1,4 +1,5 @@
 import express from 'express';
+import { creditReferral } from '../routes/affiliates.js';
 
 import { users, sessions, verifications, ageAssurances, agreements, profiles } from '../db/index.js';
 import {
@@ -159,6 +160,7 @@ export function mountAuth(app) {
             throw err;
         }
 
+        creditReferral(req, user);
         agreements.accept({ userId: user.id, kind: 'terms', version: TERMS_VERSION, ip: req.ip });
         // On `wantsCreator`, not on the granted role: the first account on a
         // fresh install is made an admin whatever it asked for, and an admin

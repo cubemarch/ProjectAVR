@@ -441,6 +441,9 @@ export class RoomRegistry {
         });
 
         room.sessionId = session.id;
+        // A rolling HLS playlist can retain private frames after a turn ends.
+        // Do not syndicate this session again, even when the room closes.
+        session.hadPrivateTurn = true;
         this._rooms.set(room.id, room);
 
         return room;

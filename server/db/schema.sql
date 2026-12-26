@@ -902,3 +902,41 @@ CREATE TABLE IF NOT EXISTS reserved_slugs (
 
     created_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Affiliate identities are email-confirmed and have no viewer or creator privileges.
+CREATE TABLE IF NOT EXISTS affiliates (
+    code TEXT PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    joined INTEGER NOT NULL,
+    terms_version TEXT NOT NULL,
+    name TEXT NOT NULL,
+    website TEXT NOT NULL DEFAULT '',
+    payout_email TEXT NOT NULL DEFAULT '',
+    streaming INTEGER NOT NULL DEFAULT 0,
+    key_hash TEXT UNIQUE,
+    key_hint TEXT,
+    key_created INTEGER,
+    api_calls INTEGER NOT NULL DEFAULT 0,
+    last_call INTEGER,
+    window_start INTEGER NOT NULL DEFAULT 0,
+    window_calls INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS affiliate_challenges (
+    id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL,
+    digest TEXT NOT NULL, created INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS affiliate_mail ON affiliate_challenges(email, created);
+CREATE TABLE IF NOT EXISTS affiliate_sessions (
+    digest TEXT PRIMARY KEY, affiliate TEXT NOT NULL REFERENCES affiliates(code) ON DELETE CASCADE,
+    created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS affiliate_referrals (
+    id TEXT PRIMARY KEY, affiliate TEXT NOT NULL REFERENCES affiliates(code),
+    visited INTEGER NOT NULL, signup TEXT UNIQUE REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS affiliate_stats ON affiliate_referrals(affiliate, visited);
+CREATE TABLE IF NOT EXISTS affiliate_payments (
+    reference TEXT PRIMARY KEY, affiliate TEXT NOT NULL REFERENCES affiliates(code),
+    cents INTEGER NOT NULL CHECK(cents > 0), paid INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS affiliate_history ON affiliate_payments(affiliate, paid);

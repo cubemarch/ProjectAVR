@@ -18,6 +18,7 @@ function liveMonitorRoutes() {
                 if (/^\/live(\/[0-9A-Za-z]*)?$/.test(req.url.split('?')[0])) {
                     req.url = '/live.html';
                 }
+                if (/^\/affiliates\/?$/.test(req.url.split('?')[0])) req.url = '/partners.html';
                 next();
             });
         }
@@ -109,6 +110,7 @@ export default defineConfig({
             // Vite answers both with the SPA, which for the popup is exactly
             // the front-page-in-a-small-window this was written to stop.
             '/identity/return': 'http://localhost:8080',
+            '/r/': 'http://localhost:8080',
             '/unsubscribe': 'http://localhost:8080',
 
             // The comic, which is server-rendered and dated: Vite would
@@ -136,11 +138,12 @@ export default defineConfig({
         // script CSP. It has to stay a file that is fetched.
         assetsInlineLimit: (filePath) => (filePath.endsWith('-worklet.js') ? false : undefined),
         rollupOptions: {
-            // Two documents: the browse/playback SPA, and the live monitor.
+            // Separate documents for browsing, affiliate accounts and live monitoring.
             // Keeping them separate means a viewer watching a broadcast never
             // downloads PlayCanvas or the creator portal.
             input: {
                 main: resolve(import.meta.dirname, 'index.html'),
+                partners: resolve(import.meta.dirname, 'partners.html'),
                 live: resolve(import.meta.dirname, 'live.html')
             },
             output: {

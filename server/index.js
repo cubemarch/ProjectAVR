@@ -12,6 +12,7 @@ import { comicSitemapUrls, mountComic } from './comic.js';
 import { channelSlugs, getDb, sessions } from './db/index.js';
 import { getStorage, assertSafeKey } from './storage/index.js';
 import { attachUser } from './auth/middleware.js';
+import { mountAffiliates } from './routes/affiliates.js';
 import { mountAuth } from './auth/routes.js';
 import { configureSuperuser } from './auth/superuser.js';
 import { assertSigningKeyConfigured } from './auth/tokens.js';
@@ -444,6 +445,7 @@ app.get('/media/by-name/:id/:filename', async (req, res) => {
 /* --------------------------------------------------------------------- api -- */
 
 mountAuth(app);
+mountAffiliates(app);
 mountIdentity(app);
 
 // The signed-out half of the age gate. Separate from `mountIdentity` because
@@ -519,6 +521,11 @@ dlna?.mount(app);
 /* -------------------------------------------------------------- static app -- */
 
 const DIST = path.join(ROOT, 'dist');
+
+app.get('/affiliates', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(path.join(DIST, 'partners.html'));
+});
 
 if (fs.existsSync(DIST)) {
     // Hashed asset filenames are safe to cache forever; index.html never is.
