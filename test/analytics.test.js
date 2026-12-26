@@ -518,7 +518,7 @@ function loadTag(search, stored, origin = 'http://localhost', pathname = '/', do
 }
 
 test('every page carries the same tag, internal mark included', () => {
-    for (const page of [...PAGES, 'server/comic.js']) {
+    for (const page of PAGES) {
         const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
         assert.equal(html.split('<script src="/site-metrics.js"></script>').length, 2, page);
         assert.doesNotMatch(html, /googletagmanager|gtag\('config'/);

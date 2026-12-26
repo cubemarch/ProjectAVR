@@ -13,8 +13,8 @@
     // Never report a channel handle, live room, title, pairing code or fragment.
     const route = pages.has(path) ? (path === '/index' ? '/' : path)
         : /^\/live(?:\/|$)/.test(path) ? '/live'
-        : /^\/comic(?:\/|$)/.test(path) ? '/comic' : '/other';
-    const group = pages.get(path) || ({ '/live': 'Live', '/comic': 'Reader' })[route] || 'Other';
+        : '/other';
+    const group = pages.get(path) || (route === '/live' ? 'Live' : 'Other');
     const landing = new URL(route, location.origin);
     // Keep campaign labels for acquisition reports. No utm_term, ad click IDs,
     // search fields or arbitrary parameters. Use short, non-personal slugs.
