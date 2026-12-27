@@ -1,11 +1,8 @@
 /**
  * What this site measures, in one list.
  *
- * GA4 is queued by `public/site-metrics.js` on each document. Only the
- * production hosts fetch the remote tag, so `gtag`
- * exists everywhere but calls from a development server or a test run queue
- * onto `dataLayer` and are never drained. That is what makes {@link track}
- * safe to call from anywhere without an environment check of its own.
+ * The shared metrics script initializes GA4 after analytics consent. Events
+ * before consent are discarded. Only production hosts fetch the remote tag.
  *
  * ## Why a module rather than `gtag(...)` at each call site
  *

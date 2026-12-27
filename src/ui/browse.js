@@ -566,6 +566,7 @@ export class BrowseUI extends pc.EventHandler {
             <footer class="site-footer">
                 <nav class="site-footer-nav" aria-label="Guides and policies">
                     ${links.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}
+                    <button type="button" class="lx-settings-link" data-cookie-settings>Cookie settings</button>
                 </nav>
                 <p>
                     LustXR is an adult site. You must be 18 or older to use it. We do not
@@ -2515,6 +2516,7 @@ export class BrowseUI extends pc.EventHandler {
                             <h2>Resources</h2>
                             <div class="directory-resources">
                                 <button type="button" data-newsletter>${icons.mail()}Newsletter</button>
+                                <button type="button" data-cookie-settings>${icons.settings()}Cookie settings</button>
                                 <a href="/support">${icons.help()}Support</a>
                             </div>
                         </section>

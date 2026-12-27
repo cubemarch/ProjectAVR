@@ -1,6 +1,8 @@
 import express from 'express';
-import { createHash, randomInt } from 'node:crypto';
+import { createHash, createHmac, randomInt } from 'node:crypto';
 import { newId, newToken } from '../db/index.js';
+import { deriveKey } from '../auth/tokens.js';
+import { privacy } from '../privacy.js';
 import { rateLimit } from '../auth/middleware.js';
 import { getMailProvider, publicOrigin } from '../mail/providers.js';
 import { AFFILIATES_ONLY } from '../../src/site-mode.js';
@@ -27,6 +29,26 @@ function localPost(req, res, next) {
     next();
 }
 
+// Express resolves the visitor address using the app's trusted proxy boundary.
+// No arbitrary address lookup and no email address or subscriber state in responses.
+function network(req) {
+    if (!req.ip) return null;
+    const ip = req.ip.replace(/^::ffff:(?=\d+\.)/i, '').toLowerCase();
+    return createHmac('sha256', deriveKey('newsletter-network-v1')).update(ip).digest('hex');
+}
+
+function rememberNetwork(req, subscriber, kind, expires) {
+    const key = network(req);
+    if (key) sql('INSERT OR REPLACE INTO newsletter_networks(subscriber,kind,digest,expires) VALUES(?,?,?,?)')
+        .run(subscriber, kind, key, expires);
+}
+
+newsletter.get('/invitation', rateLimit({ max: 60 }), (req, res) => {
+    const key = network(req);
+    const known = key && sql('SELECT 1 FROM newsletter_networks WHERE digest=? AND expires>? LIMIT 1').get(key, Date.now());
+    res.json({ show: !!key && !known });
+});
+
 newsletter.post('/signup', localPost, rateLimit({ max: 6, windowMs: 600000 }), (req, res) => {
     const { email: raw, consent, source } = req.body || {};
     const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
@@ -42,7 +64,10 @@ newsletter.post('/signup', localPost, rateLimit({ max: 6, windowMs: 600000 }), (
             confirmed=NULL, stopped=NULL, consent=excluded.consent,source=excluded.source,generation=excluded.generation
             WHERE state='unsubscribed' OR (state='pending' AND requested<=?) RETURNING *`)
             .get(newId(), email, now, source === 'popup' ? 'popup' : 'menu', newId(), now - 600000);
-        if (person) enqueue(person, 'confirm', now);
+        if (person) {
+            rememberNetwork(req, person.id, 'request', now + DAY);
+            enqueue(person, 'confirm', now);
+        }
     });
     res.cookie('lx_news', '1', { ...cookie(365 * DAY), httpOnly: false }).status(202).json({ ok: true });
 });
@@ -66,6 +91,9 @@ newsletter.post('/confirm/:id', (req, res) => {
         if (person?.state === 'confirmed') return true;
         if (person?.state !== 'pending' || person.requested <= now - DAY) return false;
         sql("UPDATE newsletter_subscribers SET state='confirmed',confirmed=? WHERE id=?").run(now, person.id);
+        const expires = now + 180 * DAY;
+        sql('UPDATE newsletter_networks SET expires=? WHERE subscriber=?').run(expires, person.id);
+        rememberNetwork(req, person.id, 'confirmation', expires);
         enqueue(person, 'notice', now);
         return true;
     });
@@ -101,12 +129,15 @@ newsletter.get('/click/:id', (req, res) => {
         WHERE m.id=? AND m.sent IS NOT NULL AND s.state='confirmed'`).get(req.params.id);
     if (!row) return res.redirect('/');
     sql('UPDATE newsletter_mail SET clicked=coalesce(clicked,?) WHERE id=?').run(Date.now(), row.id);
-    res.cookie('lx_click', row.id, cookie(7 * DAY, '/api/newsletter'));
-    res.cookie('lx_campaign', '1', { ...cookie(7 * DAY), httpOnly: false });
+    if (privacy(req).analytics) {
+        res.cookie('lx_click', row.id, cookie(7 * DAY, '/api/newsletter'));
+        res.cookie('lx_campaign', '1', { ...cookie(7 * DAY), httpOnly: false });
+    }
     res.redirect(destination(row.event) || '/');
 });
 newsletter.post('/conversion', localPost, (req, res) => {
     const now = Date.now();
+    if (!privacy(req).analytics) return res.sendStatus(204);
     sql(`UPDATE newsletter_mail SET converted=? WHERE id=? AND clicked>=? AND converted IS NULL
         AND (subscriber,generation) IN (SELECT id,generation FROM newsletter_subscribers WHERE state='confirmed')`)
         .run(now, req.cookies.lx_click || '', now - 7 * DAY);

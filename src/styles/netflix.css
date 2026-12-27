@@ -5697,7 +5697,7 @@ body.scene-panel-open {
     /* Keep the full-size creative reachable on short desktop windows. */
     min-height: 0;
     height: calc(var(--ad-h) + 17px);
-    max-height: calc(100dvh - var(--header-h) - var(--age-banner-h, 0px) - 30px);
+    max-height: calc(100dvh - var(--header-h) - var(--age-banner-h, 0px) - var(--privacy-h, 0px) - 30px);
     overflow-y: auto;
     scrollbar-width: thin;
 }

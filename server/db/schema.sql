@@ -975,3 +975,18 @@ CREATE INDEX IF NOT EXISTS newsletter_refs ON newsletter_mail(provider_ref);
 CREATE TABLE IF NOT EXISTS newsletter_access (
     digest TEXT PRIMARY KEY, pin TEXT, attempts INTEGER DEFAULT 0, expires INTEGER NOT NULL
 );
+
+-- Keep only short-lived, keyed matches for newsletter invitation suppression.
+CREATE TABLE IF NOT EXISTS newsletter_networks (
+    subscriber TEXT NOT NULL REFERENCES newsletter_subscribers(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK(kind IN ('request','confirmation')),
+    digest TEXT NOT NULL, expires INTEGER NOT NULL,
+    PRIMARY KEY(subscriber,kind)
+);
+CREATE INDEX IF NOT EXISTS newsletter_network_lookup ON newsletter_networks(digest,expires);
+CREATE TRIGGER IF NOT EXISTS newsletter_forget_networks
+AFTER UPDATE OF state,generation ON newsletter_subscribers
+WHEN NEW.state IN ('unsubscribed','bounced') OR NEW.generation != OLD.generation
+BEGIN
+    DELETE FROM newsletter_networks WHERE subscriber=NEW.id;
+END;

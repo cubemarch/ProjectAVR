@@ -2,6 +2,7 @@ import express from 'express';
 import { createHash, randomInt } from 'node:crypto';
 import { getDb, newToken } from '../db/index.js';
 import { getMailProvider } from '../mail/providers.js';
+import { privacy } from '../privacy.js';
 import { TERMS_VERSION } from '../auth/agreements.js';
 import { rateLimit } from '../auth/middleware.js';
 import { BRAND } from '../../brand.js';
@@ -23,7 +24,7 @@ const fail = (res, status, error) => res.status(status).json({ error });
 
 export function creditReferral(req, user) {
     const id = req.cookies?.lx_ref;
-    if (!id) return;
+    if (!id || !privacy(req).ads) return;
     sql(`UPDATE affiliate_referrals SET signup=? WHERE id=? AND signup IS NULL AND visited>=?
          AND affiliate IN (SELECT code FROM affiliates WHERE email<>?)`)
         .run(user.id, id, Date.now() - 30 * day, email(user.email));
@@ -34,7 +35,7 @@ export function mountAffiliates(app) {
         res.set('Cache-Control', 'no-store');
         const { code } = req.params;
         const id = newToken();
-        if (req.method === 'GET' && sql(`INSERT INTO affiliate_referrals(id,affiliate,visited)
+        if (req.method === 'GET' && privacy(req).ads && sql(`INSERT INTO affiliate_referrals(id,affiliate,visited)
             SELECT ?,code,? FROM affiliates WHERE code=?`).run(id, Date.now(), code).changes) {
             res.cookie('lx_ref', id, cookie(req, 30 * day, '/'));
         }

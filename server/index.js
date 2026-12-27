@@ -11,6 +11,7 @@ import { GUIDES, guidePath, publishedGuides } from './guides.js';
 import { channelSlugs, getDb, sessions } from './db/index.js';
 import { getStorage, assertSafeKey } from './storage/index.js';
 import { attachUser } from './auth/middleware.js';
+import { clearTracking } from './privacy.js';
 import { newsletter } from './newsletter/routes.js';
 import { startNewsletter } from './newsletter/queue.js';
 import { mountAffiliates } from './routes/affiliates.js';
@@ -447,6 +448,7 @@ app.get('/media/by-name/:id/:filename', async (req, res) => {
 
 mountAuth(app);
 mountAffiliates(app);
+app.post('/api/privacy/clear', clearTracking);
 app.use('/api/newsletter', newsletter);
 app.get('/marketing', (req, res) => {
     res.set({ 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });

@@ -507,7 +507,7 @@ const PAGES = ['index.html', 'live.html', 'public/guides/vr-headsets.html', 'pub
 const tag = readFileSync(new URL('../public/site-metrics.js', import.meta.url), 'utf8');
 
 function loadTag(search, stored, origin = 'http://localhost', pathname = '/', document = {}) {
-    const window = {};
+    const window = { lxConsent: { analytics: true } };
     const localStorage = {
         getItem: (key) => stored.get(key) ?? null,
         setItem: (key, value) => stored.set(key, String(value))
@@ -517,11 +517,33 @@ function loadTag(search, stored, origin = 'http://localhost', pathname = '/', do
     return window.dataLayer.map((args) => [...args]);
 }
 
+test('analytics does not load or queue until explicit analytics consent', () => {
+    const handlers = new Map();
+    const window = {
+        addEventListener: (name, fn) => handlers.set(name, fn),
+        removeEventListener: name => handlers.delete(name)
+    };
+    const location = new URL('https://lustxr.com/');
+    const scripts = [];
+    const doc = { createElement: () => ({}), head: { appendChild: node => scripts.push(node) } };
+    new Function('window','location','localStorage','document', tag)(window, location, {}, doc);
+    assert.equal(window.gtag, undefined);
+    window.lxConsent = { ads: true };
+    handlers.get('lx-consent')();
+    assert.equal(window.dataLayer, undefined);
+    assert.equal(scripts.length, 0);
+    window.lxConsent.analytics = true;
+    handlers.get('lx-consent')();
+    assert.equal(scripts.length, 1);
+    assert.equal(handlers.size, 0);
+});
+
 test('every page carries the same tag, internal mark included', () => {
     for (const page of PAGES) {
         const html = readFileSync(new URL(`../${page}`, import.meta.url), 'utf8');
         assert.equal(html.split('<script src="/site-metrics.js"></script>').length, 2, page);
-        assert.doesNotMatch(html, /googletagmanager|gtag\('config'/);
+        assert.match(html, /privacy-controls\.js[\s\S]+site-metrics\.js/);
+        assert.doesNotMatch(html, /googletagmanager|t\.contentsquare\.net|gtag\('config'/);
     }
 });
 

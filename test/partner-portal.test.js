@@ -86,11 +86,14 @@ const creator = users.create({ email: 'creator@example.test', passwordHash: 'x',
 test('referral redirect counts one signup per visit', async () => {
     const cookie = await login('referrer@example.test');
     const { code } = await read('me', cookie);
-    const redirect = await fetch(origin + '/r/' + code, { redirect: 'manual' });
+    const untracked = await fetch(origin + '/r/' + code, { redirect: 'manual' });
+    assert.equal(untracked.headers.get('set-cookie'), null);
+    const consent = 'lx_privacy=v1-001-' + (Date.now() + 600000);
+    const redirect = await fetch(origin + '/r/' + code, { redirect: 'manual', headers: { Cookie: consent } });
     assert.equal(redirect.headers.get('location'), '/');
     for (const email of ['first@example.test', 'second@example.test']) {
         const response = await fetch(origin + '/api/auth/register', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookieOf(redirect) },
+            method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookieOf(redirect) + '; ' + consent },
             body: JSON.stringify({ email, password: 'test-only-12345', displayName: 'Viewer', acceptedTerms: TERMS_VERSION })
         });
         assert.equal(response.status, 201);

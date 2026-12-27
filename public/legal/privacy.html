@@ -14,8 +14,9 @@
         <meta name="rating" content="RTA-5042-1996-1400-1577-RTA" />
         <meta name="robots" content="index, follow" />
         <link rel="stylesheet" href="/legal/page.css" />
+        <link rel="stylesheet" href="/privacy-controls.css" />
+        <script src="/privacy-controls.js"></script>
         <script src="/site-metrics.js"></script>
-        <script src="https://t.contentsquare.net/uxa/2e3ccfd49a95d.js" defer></script>
     </head>
     <body>
         <div class="wrap">
@@ -29,8 +30,8 @@
 
             <div class="notice">
                 <strong>The short version.</strong> Browsing this site needs no account and newsletter signup
-                is optional. We use Google Analytics and an advertising network, both of
-                which set their own cookies. Following a link takes you to another company's
+                is optional. Analytics, session recording and third-party advertising are off
+                until you choose them. <button type="button" class="lx-settings-link">Cookie settings</button>. Following a link takes you to another company's
                 site, which we do not control. If you do create an account, we keep the account
                 record, a ledger of what you spent, and the result of an age check where one is
                 required. We do not sell personal information, and we never tell an advertiser
@@ -66,7 +67,7 @@
             <p>
                 We store affiliate contact and profile details, payout email, payment records,
                 and API usage counts and dates. We email a one-time sign-in code and set a
-                session cookie for up to 24 hours. Following a referral link sets a first-party
+                session cookie for up to 24 hours. With advertising permission, following a referral link sets a first-party
                 cookie with a random visit ID for 30 days. If you register during that period,
                 we can link your signup to that visit. Affiliates see aggregate visit and signup
                 counts. They do not receive your account details.
@@ -124,7 +125,7 @@
 
             <h3>Analytics</h3>
             <p>
-                We use Google Analytics 4 to count visits and see which parts of the site are
+                With analytics permission, we use Google Analytics 4 to count visits and see which parts of the site are
                 used. It sets cookies and sends Google an identifier for your browser. We measure
                 traffic sources, campaign labels, devices, partner clicks and how often searches
                 find results. Our search events use broad categories such as video format and
@@ -133,7 +134,7 @@
                 what any one person watched.
             </p>
             <p>
-                We also use Contentsquare to see how the site's pages are used, so we can find
+                With separate permission for session recording, we use Contentsquare to see how the site's pages are used, so we can find
                 what is confusing or broken. Unlike the counts above, it records individual visits:
                 which of our pages you open, and how you scroll, move, click and tap on them. It
                 sets its own cookies. We use it to improve the site, not to build a profile of
@@ -143,7 +144,7 @@
 
             <h3>Advertising</h3>
             <p>
-                Advertising on this site is served by JuicyAds. Their script runs in your browser
+                With advertising permission we load JuicyAds. Their script runs in your browser
                 and may set its own cookies to limit how often you see the same advertisement and
                 to measure clicks. We do not send them your email address, your account, your
                 verification status or your viewing history, and we do not receive personal
@@ -179,10 +180,14 @@
                 link. You can also use one-click unsubscribe in supported email apps.
             </p>
             <p>
-                The newsletter uses a browser flag to avoid repeating the invitation. We store the
+                The newsletter uses a browser flag to avoid repeating the invitation.
+                We also match a keyed hash of the signup and confirmation IP addresses to avoid showing
+                the popup again on the same network. This can affect other people on a shared network.
+                The match expires after 24 hours for pending requests or 180 days after confirmation.
+                We clear it on unsubscribe or a hard bounce. Newsletter signup is always available in the menu. We store the
                 address, signup source, consent and confirmation dates, delivery history and opt-outs.
                 We notify the site owner when you confirm. We use a small email image to estimate opens
-                and individual links to count clicks. A first-party cookie for seven days after a click
+                and individual links to count clicks. With analytics permission, a first-party cookie for seven days after a click
                 lets us count a subsequent partner visit or playback as a conversion. We retain
                 suppression records to prevent further sends after a bounce or unsubscribe.
                 Contact <a href="mailto:contact@lustxr.com">contact@lustxr.com</a> for assistance.
@@ -235,7 +240,16 @@
                 for this and we will not ask you to justify the request.
             </p>
 
-            <h2>Cookies</h2>
+            <h2>Cookies and your choices</h2>
+            <p>
+                Choose <button type="button" class="lx-settings-link">Cookie settings</button>
+                to allow or withdraw permission for each optional purpose. Rejecting optional cookies
+                leaves browsing and age verification available. We remember your choices in a first-party
+                cookie for 180 days. Changing your mind stops future optional tracking. Your newsletter
+                subscription and age confirmation are separate choices. To unsubscribe, use the link in
+                a newsletter email. For privacy requests, contact
+                <a href="mailto:contact@lustxr.com">contact@lustxr.com</a>.
+            </p>
             <p>
                 A session cookie keeps you signed in. An age cookie records that you passed the
                 age check, where you were when you passed it and when it expires — it holds no

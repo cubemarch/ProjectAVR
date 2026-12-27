@@ -8,7 +8,6 @@ export function installNewsletter() {
     let first = false;
     try {
         first = !localStorage.getItem('lx:invited') && localStorage.getItem('avr:cams') === null;
-        localStorage.setItem('lx:invited', '1');
     } catch { first = false; }
 
     let opened = false;
@@ -22,17 +21,21 @@ export function installNewsletter() {
             newsletterConversion();
         }
     });
-    function auto() {
-        if (opened || invited() || !['/', '/index.html'].includes(location.pathname) ||
-            new URLSearchParams(location.search).has('play')) return;
-        if (document.hidden || document.querySelector('#age-gate-root,#image-gate-root,dialog[open],.cam-theatre:not([hidden])') ||
-            document.activeElement?.matches('input,textarea,select,[contenteditable]')) {
-            setTimeout(auto, 1000);
-            return;
-        }
-        invite('popup');
+    const skip = () => opened || invited() || !['/', '/index.html'].includes(location.pathname) ||
+        new URLSearchParams(location.search).has('play');
+    const busy = () => document.hidden || document.querySelector('#age-gate-root,#image-gate-root,dialog[open],.cam-theatre:not([hidden])') ||
+        document.activeElement?.matches('input,textarea,select,[contenteditable]');
+    async function auto() {
+        if (skip()) return;
+        if (busy()) return setTimeout(auto, 1000);
+        try {
+            const res = await fetch('/api/newsletter/invitation', { cache: 'no-store' });
+            if (!res.ok || (await res.json()).show !== true || skip()) return;
+            if (busy()) return setTimeout(auto, 1000);
+            invite('popup');
+        } catch { /* When eligibility is unknown, the menu remains available. */ }
     }
-    if (first && !invited()) setTimeout(auto, 3000);
+    if (first && !invited()) setTimeout(auto, 5000);
 }
 
 function invite(source) {
@@ -68,7 +71,10 @@ function invite(source) {
         </div>`;
     document.body.append(box);
     box.querySelector('.news-close').onclick = () => box.close();
-    box.addEventListener('close', () => box.remove());
+    box.addEventListener('close', () => {
+        try { localStorage.setItem('lx:invited', '1'); } catch { /* Storage unavailable. */ }
+        box.remove();
+    });
     box.onclick = event => {
         if (event.target !== box) return;
         const rect = box.getBoundingClientRect();

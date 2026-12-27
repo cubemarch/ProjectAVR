@@ -1,5 +1,7 @@
 # LustXR marketing analytics
 
+The cookie bar loads GA4 only after analytics consent. Session recording and advertising require separate choices. Reports exclude activity before consent and visits where permission was declined. Newsletter conversion cookies require analytics consent and affiliate referral cookies require advertising consent. Choices expire after 180 days and can be withdrawn from Cookie settings.
+
 The shared tag in `public/site-metrics.js` loads Google on `lustxr.com` and
 `www.lustxr.com`. The browser event inventory lives in `src/analytics.js`.
 The local reporting tool matches the web stream by measurement ID

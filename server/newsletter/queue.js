@@ -170,11 +170,15 @@ export async function processNext(now = Date.now()) {
 }
 
 export function startNewsletter() {
-    let busy = false, check = 0;
+    let busy = false, check = 0, purge = 0;
     const timer = setInterval(async () => {
         if (busy) return;
         busy = true;
         try {
+            if (Date.now() >= purge) {
+                sql('DELETE FROM newsletter_networks WHERE expires<=?').run(Date.now());
+                purge = Date.now() + 3600000;
+            }
             if (Date.now() >= check) {
                 discover();
                 check = Date.now() + 15000;

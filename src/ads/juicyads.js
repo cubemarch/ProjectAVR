@@ -243,7 +243,7 @@ export function mayServe(zone, { verified = ageOk(), placements = AD_PLACEMENTS 
 export function adsEnabled() {
     if (typeof window === 'undefined') return false;
     if (!anyZonesConfigured()) return false;
-    return AD_HOSTS.includes(window.location.hostname);
+    return window.lxConsent?.ads === true && AD_HOSTS.includes(window.location.hostname);
 }
 
 /* -------------------------------------------------------------- markup -- */

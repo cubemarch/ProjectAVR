@@ -332,7 +332,10 @@ test('the policy pages do not link to each other through a hole', () => {
             /href="(\/[^"#]*)"/g
         )) {
             // The stylesheet is a real file rather than a route.
-            if (href.startsWith('/legal/')) continue;
+            if (href.startsWith('/legal/') || href === '/privacy-controls.css') {
+                assert.ok(fs.existsSync(path.join(ROOT, 'public', href)), `Missing static asset ${href}`);
+                continue;
+            }
 
             assert.ok(href in ROUTES, `${file} links to ${href}, which nothing serves`);
         }
@@ -452,7 +455,10 @@ test('the guides link only to addresses something serves', () => {
 
     for (const file of Object.values(GUIDES)) {
         for (const [, href] of read(path.join('public', 'guides', file)).matchAll(/href="(\/[^"#]*)"/g)) {
-            if (href.startsWith('/legal/')) continue;
+            if (href.startsWith('/legal/') || href === '/privacy-controls.css') {
+                assert.ok(fs.existsSync(path.join(ROOT, 'public', href)), `Missing static asset ${href}`);
+                continue;
+            }
             assert.ok(served.has(href), `${file} links to ${href}, which nothing serves`);
         }
     }

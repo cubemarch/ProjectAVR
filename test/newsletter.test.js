@@ -9,7 +9,7 @@ import cookieParser from 'cookie-parser';
 
 const tmp = mkdtempSync(join(tmpdir(), 'newsletter-'));
 Object.assign(process.env, {
-    AVR_DB: join(tmp, 'db'), AVR_MAIL_PROVIDER: 'log', AVR_DISABLE_RATE_LIMIT: '1',
+    AVR_DB: join(tmp, 'db'), AVR_JWT_SECRET: 'newsletter-network-test-key-123456789', AVR_MAIL_PROVIDER: 'log', AVR_DISABLE_RATE_LIMIT: '1',
     NODE_ENV: 'test', AVR_PUBLIC_URL: 'https://example.test', AVR_AFFILIATE_EXCLUSIVES: ''
 });
 const { newsletter } = await import('../server/newsletter/routes.js');
@@ -18,7 +18,7 @@ const { getMailProvider } = await import('../server/mail/providers.js');
 const { sessions } = await import('../server/live/sessions.js');
 const { DAY, sql, settings, schedule, limits, discover, destination, processNext } = await import('../server/newsletter/queue.js');
 const { message } = await import('../server/newsletter/messages.js');
-const app = express().use(cookieParser()).use('/api/newsletter', newsletter);
+const app = express().set('trust proxy', 1).use(cookieParser()).use('/api/newsletter', newsletter);
 const listener = app.listen(0, '127.0.0.1');
 await new Promise(resolve => listener.once('listening', resolve));
 const base = 'http://127.0.0.1:' + listener.address().port + '/api/newsletter/';
@@ -136,9 +136,14 @@ test('campaign tracking is unique, conversions need a click, unsubscribe suppres
     assert.equal(job('launch').opened, first);
     await request('conversion', {}, 'lx_click=' + id);
     assert.equal(job('launch').converted, null);
-    const click = await request('click/' + id);
+    const untracked = await request('click/' + id);
+    assert.equal(untracked.headers.get('set-cookie'), null);
+    const analytics = 'lx_privacy=v1-100-' + (Date.now() + DAY);
+    const click = await request('click/' + id, undefined, analytics);
     assert.equal(click.headers.get('location'), '/');
     await request('conversion', {}, cookie(click));
+    assert.equal(job('launch').converted, null);
+    await request('conversion', {}, cookie(click) + '; ' + analytics);
     assert.ok(job('launch').converted);
     schedule('launch', 'next', now);
     await request('unsubscribe/' + id);
@@ -230,4 +235,38 @@ test('only fresh public playable titles qualify, with exclusive IDs and slug lin
     assert.deepEqual(campaigns.map(c => c.kind), ['exclusives','releases']);
     assert.deepEqual(campaigns.map(c => destination(c.event, true)), ['/?play=exclusive','/?play=release']);
     for (const c of campaigns) assert.doesNotMatch(message({ ...c, campaign: c.id }, settings().postal).html, /unreviewed/);
+});
+
+test('only the current request network is matched, from signup through confirmation and withdrawal', async () => {
+    const read = async ip => {
+        const result = await fetch(base + 'invitation?ip=127.0.0.1', { headers: { 'X-Forwarded-For': ip } });
+        assert.equal(result.headers.get('cache-control'), 'no-store');
+        return result.json();
+    };
+    assert.deepEqual(await read('127.0.0.1'), { show: true });
+    await signup();
+    assert.deepEqual(await read('::ffff:127.0.0.1'), { show: false });
+    assert.deepEqual(await read('192.0.2.5'), { show: true });
+    const token = job('confirm').id;
+    await fetch(base + 'confirm/' + token, { method: 'POST', headers: { 'X-Forwarded-For': '192.0.2.5' } });
+    assert.deepEqual(await read('192.0.2.5'), { show: false });
+    assert.deepEqual(await read('127.0.0.1'), { show: false });
+    const rows = sql('SELECT digest,expires FROM newsletter_networks').all();
+    assert.equal(rows.length, 2);
+    for (const row of rows) {
+        assert.match(row.digest, /^[a-f0-9]{64}$/);
+        assert.ok(row.expires > Date.now() + DAY * 179);
+    }
+    await request('unsubscribe/' + token, {});
+    assert.deepEqual(await read('192.0.2.5'), { show: true });
+    assert.equal(sql('SELECT count(*) n FROM newsletter_networks').get().n, 0);
+});
+
+test('pending network matches expire and suppressions are forgotten on hard bounce', async () => {
+    await signup();
+    assert.deepEqual(await (await request('invitation')).json(), { show: false });
+    sql('UPDATE newsletter_networks SET expires=1').run();
+    assert.deepEqual(await (await request('invitation')).json(), { show: true });
+    sql("UPDATE newsletter_subscribers SET state='bounced'").run();
+    assert.equal(sql('SELECT count(*) n FROM newsletter_networks').get().n, 0);
 });
