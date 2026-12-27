@@ -1,3 +1,4 @@
+import { newsletterConversion } from '../newsletter-conversion.js';
 import './live.css';
 
 import { api } from '../api/client.js';
@@ -1329,6 +1330,7 @@ class Monitor {
 
         this.view.present(pair);
 
+        if (!this.stats.presented) newsletterConversion();
         this.stats.presented += 1;
         this.stats.lastPresentAt = performance.now();
     }

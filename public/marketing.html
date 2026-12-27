@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Newsletter administration · LustXR</title>
+    <link rel="stylesheet" href="/marketing.css">
+    <script defer src="/marketing.js"></script>
+</head>
+<body>
+<main>
+    <header><strong class="logo">LustXR <span>/ Marketing</span></strong>
+        <nav hidden><button id="refresh">Refresh</button><button id="logout">Sign out</button></nav>
+    </header>
+    <div id="status" role="status"></div>
+    <section id="login" class="narrow" hidden>
+        <small>Restricted access</small>
+        <h1>Newsletter sign-in</h1>
+        <p>Request a one-time code at the owner’s inbox. Enter it here within ten minutes.</p>
+        <button id="code">Email sign-in code</button>
+        <form id="authenticate" hidden>
+            <label>Eight-digit code<input name="pin" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" required></label>
+            <button>Sign in</button>
+        </form>
+    </section>
+    <div id="dashboard" hidden>
+        <h1>Newsletter overview</h1>
+        <div id="audience"></div>
+        <section>
+            <div class="spread"><h2>Sending pace</h2><strong id="pace"></strong></div>
+            <progress value="0" max="20"></progress>
+            <p id="delivery"></p>
+            <p>One promotion per person per day. Daily limits rise from 20 to 50, 100, 250 and 500 on days 4, 8, 15 and 29.</p>
+        </section>
+        <div class="columns">
+            <section>
+                <h2>Automations</h2>
+                <form id="settings">
+                    <label><input type="checkbox" name="enabled"> Enable promotional sending</label>
+                    <fieldset>
+                        <label><input type="checkbox" name="releases"> New on-demand releases</label>
+                        <label><input type="checkbox" name="exclusives"> Exclusive premieres</label>
+                        <p id="catalog"></p>
+                        <label><input type="checkbox" name="live"> Public live model alerts</label>
+                    </fieldset>
+                    <label>Public mailing address<input name="postal" required minlength="8" maxlength="200"></label>
+                    <button>Save settings</button>
+                </form>
+            </section>
+            <section>
+                <small>One-time announcement</small>
+                <h2>Spring 2027</h2>
+                <article><strong id="subject"></strong><p id="copy"></p></article>
+                <p>Queues an email for everyone currently confirmed. The queue respects the daily limits and expires in seven days.</p>
+                <button id="launch">Queue announcement</button>
+            </section>
+        </div>
+        <section>
+            <h2>Campaign performance</h2>
+            <p>Last 100 campaigns. Sends count transport acceptance. Opens are estimates. Each action counts once per message. A conversion is a partner click or playback within seven days of the first email click.</p>
+            <div class="scroll">
+                <table>
+                    <thead><tr><th>Campaign</th><th>Created</th><th>Queued</th><th>Sent</th><th>Opens</th><th>Clicks</th><th>Conversions</th><th>Bounces</th><th>Unsubscribes</th><th>Failed</th><th>Status</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+        <section>
+            <h2>Subscribers</h2>
+            <form id="lookup" class="spread">
+                <label>Find by email<input name="search" type="search" maxlength="254" autocomplete="off"></label>
+                <button>View subscribers</button>
+            </form>
+            <div id="matches" hidden>
+                <div class="scroll"><table>
+                    <thead><tr><th>Email</th><th>Status</th><th>Source</th><th>Requested</th><th>Confirmed</th><th>Action</th></tr></thead>
+                    <tbody></tbody>
+                </table></div>
+                <button id="previous">Previous</button>
+                <button id="next">Next</button>
+                <button id="hide">Hide addresses</button>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -6123,7 +6123,7 @@ html:has(#directory-menu[open]) { overflow: hidden; }
     grid-template-columns: minmax(0, 1fr);
     gap: 3px;
 }
-.directory-panel :is(nav a, .directory-resources a, summary, .directory-soon button) {
+.directory-panel :is(nav a, .directory-resources a, .directory-resources button, summary, .directory-soon button) {
     display: flex;
     align-items: center;
     gap: 13px;
@@ -6147,7 +6147,7 @@ html:has(#directory-menu[open]) { overflow: hidden; }
 .directory-panel .pill .pill-icon { display: flex; transform: none; }
 .directory-panel svg { flex-shrink: 0; color: #a6a3bd; stroke-width: 1.75; }
 .directory-panel .pill > svg { margin-left: auto; color: #89869d; }
-.directory-panel :is(nav a, .directory-resources a, summary):hover,
+.directory-panel :is(nav a, .directory-resources a, .directory-resources button, summary):hover,
 .directory-logo button:hover, .directory-bar button:hover {
     color: white;
     background: #ffffff0d;

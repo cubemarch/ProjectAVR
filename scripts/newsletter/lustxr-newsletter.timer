@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for delayed newsletter bounces
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

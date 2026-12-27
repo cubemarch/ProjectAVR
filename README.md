@@ -58,7 +58,8 @@ wire protocol described in **[docs/LIVE.md](docs/LIVE.md)**.
 ---
 
 For GA4 setup, campaign links and private marketing reports, see
-[docs/ANALYTICS.md](docs/ANALYTICS.md).
+[docs/ANALYTICS.md](docs/ANALYTICS.md). For newsletter administration, opt-in,
+automations and bounce handling, see [docs/NEWSLETTER.md](docs/NEWSLETTER.md).
 
 ## Quick start
 

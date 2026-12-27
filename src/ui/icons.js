@@ -6,6 +6,7 @@ const svg = (paths, opts = {}) =>
     `stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
 export const icons = {
+    mail: (o) => svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>', o),
     menu: (o) => svg('<path d="M3 5h18M3 12h18M3 19h18"/>', o),
     home: (o) => svg('<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>', o),
     broadcast: (o) => svg('<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>', o),

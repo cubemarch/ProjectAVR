@@ -940,3 +940,38 @@ CREATE TABLE IF NOT EXISTS affiliate_payments (
     cents INTEGER NOT NULL CHECK(cents > 0), paid INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS affiliate_history ON affiliate_payments(affiliate, paid);
+
+-- Newsletter contacts are independent of accounts. All times are Unix milliseconds.
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+    id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL COLLATE NOCASE,
+    state TEXT NOT NULL CHECK(state IN ('pending','confirmed','unsubscribed','bounced')),
+    requested INTEGER NOT NULL, confirmed INTEGER, stopped INTEGER,
+    consent TEXT NOT NULL, source TEXT NOT NULL, generation TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS newsletter_audience ON newsletter_subscribers(state,requested);
+CREATE TABLE IF NOT EXISTS newsletter_settings (
+    id INTEGER PRIMARY KEY CHECK(id=1), postal TEXT NOT NULL DEFAULT '',
+    enabled INTEGER, releases INTEGER, exclusives INTEGER, live INTEGER,
+    last_send INTEGER NOT NULL DEFAULT 0, first_send INTEGER, last_code INTEGER DEFAULT 0
+);
+INSERT OR IGNORE INTO newsletter_settings(id,postal) VALUES(1,'63 Rolling Lane, Levittown, Pennsylvania 19055');
+CREATE TABLE IF NOT EXISTS newsletter_campaigns (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, event TEXT UNIQUE NOT NULL,
+    created INTEGER NOT NULL, expires INTEGER NOT NULL, cancelled INTEGER
+);
+CREATE TABLE IF NOT EXISTS newsletter_mail (
+    id TEXT PRIMARY KEY, subscriber TEXT NOT NULL REFERENCES newsletter_subscribers(id) ON DELETE CASCADE,
+    generation TEXT NOT NULL, campaign TEXT REFERENCES newsletter_campaigns(id),
+    kind TEXT NOT NULL, created INTEGER NOT NULL, due INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'queued',
+    sent INTEGER, provider_ref TEXT, opened INTEGER, clicked INTEGER, converted INTEGER,
+    bounced INTEGER, unsubscribed INTEGER,
+    UNIQUE(subscriber,campaign)
+);
+CREATE INDEX IF NOT EXISTS newsletter_queue ON newsletter_mail(status,due);
+CREATE INDEX IF NOT EXISTS newsletter_campaign ON newsletter_mail(campaign);
+CREATE INDEX IF NOT EXISTS newsletter_daily ON newsletter_mail(sent) WHERE campaign IS NOT NULL;
+CREATE INDEX IF NOT EXISTS newsletter_refs ON newsletter_mail(provider_ref);
+CREATE TABLE IF NOT EXISTS newsletter_access (
+    digest TEXT PRIMARY KEY, pin TEXT, attempts INTEGER DEFAULT 0, expires INTEGER NOT NULL
+);

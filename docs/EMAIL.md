@@ -3,9 +3,8 @@
 What the server sends, who can turn it off, and why the answer to the second
 question is not "all of it".
 
-Nothing here is a mailing list product. There is one entry point, `notify`, a
-catalogue of templates, and a delivery log. The interesting decisions are about
-consent and about who enforces it.
+This document covers account email through `notify`. The [newsletter](NEWSLETTER.md)
+shares the transport and uses its own double opt-in records, queue and dashboard.
 
 ## The three categories
 
@@ -35,7 +34,7 @@ The regimes that matter (CAN-SPAM, GDPR, PECR) all carve transactional messages
 out of consent requirements precisely on this basis, so the split is not only
 good manners.
 
-## Who enforces the opt-in
+## Who enforces the account opt-in
 
 `suppressedBecause` in [`server/mail/index.js`](../server/mail/index.js), and
 nothing else. It reads the category the template declared and the account's

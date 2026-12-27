@@ -224,6 +224,11 @@ export const users = {
         getDb()
             .prepare("UPDATE users SET marketing_emails = ?, updated_at = datetime('now') WHERE id = ?")
             .run(on ? 1 : 0, id);
+        if (!on) {
+            getDb().prepare(`UPDATE newsletter_subscribers SET state='unsubscribed', stopped=?
+                WHERE email=(SELECT email FROM users WHERE id=?) AND state IN ('pending','confirmed')`)
+                .run(Date.now(), id);
+        }
 
         return this.byId(id);
     },

@@ -18,6 +18,7 @@ function liveMonitorRoutes() {
                 if (/^\/live(\/[0-9A-Za-z]*)?$/.test(req.url.split('?')[0])) {
                     req.url = '/live.html';
                 }
+                if (/^\/marketing\/?$/.test(req.url.split('?')[0])) req.url = '/marketing.html';
                 if (/^\/affiliates\/?$/.test(req.url.split('?')[0])) req.url = '/partners.html';
                 next();
             });

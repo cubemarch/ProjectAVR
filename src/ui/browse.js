@@ -2514,6 +2514,7 @@ export class BrowseUI extends pc.EventHandler {
                         <section class="directory-group">
                             <h2>Resources</h2>
                             <div class="directory-resources">
+                                <button type="button" data-newsletter>${icons.mail()}Newsletter</button>
                                 <a href="/support">${icons.help()}Support</a>
                             </div>
                         </section>
@@ -2543,6 +2544,7 @@ export class BrowseUI extends pc.EventHandler {
                         title="Send a title to a headset player">
                         ${icons.cast({ size: 18 })}<span>Send to headset</span>
                     </button>
+                    <button class="icon-btn labelled" data-newsletter>${icons.mail()}<span>Newsletter</span></button>
                     <div id="account-slot"></div>
                 </div>
             </header>

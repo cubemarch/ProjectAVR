@@ -1,6 +1,8 @@
 import * as pc from 'playcanvas';
 
 import './styles/netflix.css';
+import { installNewsletter } from './ui/newsletter.js';
+import { newsletterConversion } from './newsletter-conversion.js';
 
 import { createEngine, createCameraRig, MagicWindowControls } from './app/engine.js';
 import { loadCatalog } from './catalog/catalog.js';
@@ -22,6 +24,8 @@ import { allowPlayback } from './ui/video-gate.js';
 import { ageState, onAgeChange } from './age-state.js';
 import { watchFirstInteraction } from './first-interaction.js';
 import { injectContentsquareScript } from '@contentsquare/tag-sdk';
+
+installNewsletter();
 
 // Contentsquare: how pages are used, not just counted. Disclosed in the
 // privacy policy under "Analytics" — keep the two in step.
@@ -222,6 +226,7 @@ async function boot() {
 
         magicWindow.reset();
         await video.play();
+        newsletterConversion();
 
         if (opts.enterVr) enterVr();
     }
