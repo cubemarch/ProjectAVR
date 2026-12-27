@@ -667,7 +667,7 @@ test('the reserved column and the creative it is reserved for agree', () => {
     );
 });
 
-test('the skyscraper is positioned out of the flow, and the page insets for it', () => {
+test('the skyscraper stays fixed while shelves and footer scroll beside it', () => {
     // Two halves of one arrangement. Either without the other is a 600px
     // hole in the layout or an ad on top of the content.
     const slot = CSS.match(/^\.ad-slot-top-skyscraper\s*\{[\s\S]*?\n\}/m)?.[0];
@@ -676,8 +676,9 @@ test('the skyscraper is positioned out of the flow, and the page insets for it',
     assert.ok(slot, '.ad-slot-top-skyscraper rule not found');
     assert.ok(main, '#browse-main.has-sky-rail rule not found');
 
-    assert.match(slot, /position:\s*absolute/, 'the skyscraper is back in the flow');
-    assert.match(main, /position:\s*relative/, 'nothing anchors the skyscraper');
+    assert.match(slot, /position:\s*fixed/, 'the skyscraper must stay in the viewport');
+    assert.match(slot, /overflow-y:\s*auto/, 'the bottom stays reachable in short windows');
+    assert.match(CSS, /#browse-main\.has-sky-rail ~ \.site-footer\s*\{[^}]*padding-right:\s*var\(--sky-rail-w\)/);
     assert.match(main, /padding-right:\s*var\(--sky-rail-w\)/, 'the column is not reserved');
 });
 

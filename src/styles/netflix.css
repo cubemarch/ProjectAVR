@@ -5683,23 +5683,27 @@ body.scene-panel-open {
     padding-right: var(--sky-rail-w);
 }
 
-/*
- * `right: 4vw` is the gutter every shelf head and row on this page already
- * uses, so the unit's right edge lines up with the content above and below
- * it instead of floating at an arbitrary inset. `--sky-rail-w` is derived
- * from it; changing one without the other puts the ad on top of a shelf.
- *
- * `top` clears the fixed header. In affiliate-only mode `#browse-main`
- * carries `padding-top: var(--header-h)` already, but an absolutely
- * positioned child is placed against the padding box's *top edge*, above
- * that padding, so the clearance has to be stated again here.
- */
+/* The footer scrolls behind the same fixed rail as the shelves. */
+#browse-main.has-sky-rail ~ .site-footer {
+    padding-right: var(--sky-rail-w);
+}
+
 .ad-slot-top-skyscraper {
-    position: absolute;
+    position: fixed;
     top: calc(var(--header-h) + 22px);
     right: 4vw;
     width: var(--ad-w);
     margin: 0;
+    /* Keep the full-size creative reachable on short desktop windows. */
+    min-height: 0;
+    height: calc(var(--ad-h) + 17px);
+    max-height: calc(100dvh - var(--header-h) - var(--age-banner-h, 0px) - 30px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.ad-slot-top-skyscraper > ins {
+    flex-shrink: 0;
 }
 
 /*
@@ -6004,8 +6008,7 @@ body.scene-panel-open {
 /* -------------------------------------------------------------- footer -- */
 
 /*
- * Outside `<main>`, so it spans the page under the foot ads rather than
- * sharing the content column the skyscraper rail insets.
+ * The footer shares the right inset when the fixed banner is present.
  */
 .site-footer {
     padding: 28px 4vw 40px;

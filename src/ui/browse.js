@@ -19,6 +19,7 @@ import { AFFILIATES_ONLY, COMING_SOON_SHELVES } from '../site-mode.js';
 import { HEADSET_GUIDE } from '../guides.js';
 import { EVENTS, observePartner, track, trackSearch } from '../analytics.js';
 import { adSlotHtml, bioCardAdHtml, fillAdSlots, nativeStripHtml } from '../ads/juicyads.js';
+import { AD_PLACEMENTS } from '../ads/zones.js';
 import { CamShelf, camSkeletonHtml, camsExpected } from './cams.js';
 import {
     PROJECTION,
@@ -137,6 +138,19 @@ export class BrowseUI extends pc.EventHandler {
         this.progress = loadProgress();
 
         this._render();
+        // If a desktop window narrows, hide the existing ad and reclaim its
+        // column. Restoring it reuses the same creative and impression.
+        const rail = mount.querySelector('#top-skyscraper-slot');
+        if (rail.firstElementChild) {
+            const { desktopMinWidth } = AD_PLACEMENTS.find(p => p.id === 'top-skyscraper');
+            const desktop = matchMedia(`(min-width: ${desktopMinWidth}px)`);
+            const syncRail = () => {
+                rail.hidden = !desktop.matches;
+                rail.parentElement.classList.toggle('has-sky-rail', desktop.matches);
+            };
+            desktop.addEventListener('change', syncRail);
+            syncRail();
+        }
         if (AFFILIATES_ONLY) this._bindDirectory();
         else this._bindScroll();
         this._bindOutbound();

@@ -103,7 +103,7 @@ export const MOBILE_BREAKPOINT_PX = 760;
 export const AD_PLACEMENTS = [
     {
         id: 'top-skyscraper',
-        label: 'Down the right of the first screen',
+        label: 'Fixed right sidebar',
 
         // ## Why this one is not laid out as a row
         //
@@ -113,7 +113,7 @@ export const AD_PLACEMENTS = [
         // shelves it is a narrow column with empty space either side.
         //
         // So it leaves the flow. `.ad-slot-top-skyscraper` is positioned
-        // against `#browse-main`, which gives up a column on the right to
+        // against the viewport. The page gives up a column on the right to
         // make room — see the rule of that name in `netflix.css`, and
         // `has-sky-rail` in `browse.js`, which is what couples the two.
         //
