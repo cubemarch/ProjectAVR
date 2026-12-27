@@ -137,7 +137,8 @@ export class BrowseUI extends pc.EventHandler {
         this.progress = loadProgress();
 
         this._render();
-        this._bindScroll();
+        if (AFFILIATES_ONLY) this._bindDirectory();
+        else this._bindScroll();
         this._bindOutbound();
         for (const link of this.mount.querySelectorAll('[data-storefront]')) {
             observePartner(link, link.dataset.partner, link.dataset.storefront);
@@ -242,18 +243,13 @@ export class BrowseUI extends pc.EventHandler {
         this.mount.innerHTML = `
             ${this._headerHtml()}
             <main id="browse-main" class="${mainClass}">
-                <!-- Full mode only. In affiliate-only mode the same group is
-                     in the header next to the brand, and emitting it here as
-                     well would put both pills on the page twice. -->
+                <!-- Directory mode puts these links in the left menu. -->
                 ${AFFILIATES_ONLY ? '' : this._mastheadHtml()}
                 ${AFFILIATES_ONLY ? '' : '<div id="billboard-slot"></div>'}
                 <section id="vrporn-vod" class="shelf affiliate-shelf" data-program="${VRPORN.id}"
                          data-partner="${VRPORN.partner}" aria-labelledby="vrporn-heading">
                     <div class="shelf-head">
                         <h2 id="vrporn-heading">${VRPORN.title}</h2>
-                        <a class="vrporn-all" href="${escapeHtml(VRPORN_URL)}"
-                           data-storefront="${VRPORN.id}" data-partner="${VRPORN.partner}" data-from="shelf"
-                           target="_blank" rel="${AFFILIATE_LINK_REL}">VRPorn.com ↗</a>
                         <span class="vrporn-disclosure">Paid links</span>
                         <div class="vrporn-tools" hidden>
                             <input type="search" aria-label="Search VRPorn titles" placeholder="Search VR titles" maxlength="100" />
@@ -353,7 +349,17 @@ export class BrowseUI extends pc.EventHandler {
                  aria-label="Performer profile" hidden></div>
         `;
 
-        if (intro && AFFILIATES_ONLY) this.mount.querySelector('#browse-main').prepend(intro);
+        if (intro && AFFILIATES_ONLY) {
+            this.mount.querySelector('#browse-main').prepend(intro);
+            const guides = intro.querySelector('nav');
+            if (guides) {
+                for (const link of guides.querySelectorAll('a')) {
+                    const icon = link.pathname === HEADSET_GUIDE.href ? icons.headset : icons.book;
+                    link.insertAdjacentHTML('afterbegin', icon({ size: 19 }));
+                }
+                this.mount.querySelector('.directory-resources').prepend(guides);
+            }
+        }
         this.header = this.mount.querySelector('.site-header');
         this.shelvesEl = this.mount.querySelector('#shelves');
         this.modalEl = this.mount.querySelector('#detail-modal');
@@ -539,7 +545,6 @@ export class BrowseUI extends pc.EventHandler {
             ['/privacy', 'Privacy'],
             ['/2257', '2257 statement'],
             ['/dmca', 'Content removal'],
-            ['/affiliates', 'Affiliate program'],
             ['/support', 'Support']
         ];
 
@@ -1427,53 +1432,11 @@ export class BrowseUI extends pc.EventHandler {
 
     /* ------------------------------------------------ the browse controls -- */
 
-    /**
-     * The storefront links, and the sentence that discloses them.
-     *
-     * There was a "Live Cams" button here too, which scrolled to `#cam-shelf`.
-     * It is gone: in affiliate-only mode that shelf is the first element in
-     * `<main>`, so the control scrolled from the top of the page to the top
-     * of the page and read as broken. The shelf has a search box of its own
-     * now — see `CamShelf._render` — which is the thing the button was being
-     * asked to stand in for.
-     *
-     * ## The disclosure travels with the links. It is not optional
-     *
-     * The storefront links used to live in the partner section's head, and
-     * the reason was compliance rather than layout: `AFFILIATE_LINK_REL`
-     * declares a link paid to a crawler, but a reader needs telling too, and
-     * the sentence that does it is in that head. Moving the links above it
-     * would have made them undisclosed paid links to everyone who had not
-     * scrolled down yet — which is now everyone, because they are the first
-     * thing on the page.
-     *
-     * So the disclosure comes with them, in this one group, in whichever
-     * place the group is mounted. Delete `.browse-disclosure` and these
-     * become the most prominent undisclosed affiliate links on the site. It
-     * renders only when there is a storefront to disclose, so the rule and
-     * the thing it covers appear and disappear together and cannot drift.
-     *
-     * That coupling is also the whole reason this is one builder rather than
-     * two. In affiliate-only mode the group sits inside `.site-header`, which
-     * is `position: fixed` — so had the links gone up alone and the sentence
-     * stayed in the body, the paid links would be on screen at every scroll
-     * position and their disclosure would not. Keeping them in one subtree
-     * makes that failure impossible to introduce by moving a mount point.
-     *
-     * ## Two mount points, one group
-     *
-     * Affiliate-only mode puts it in the header, beside the brand: these are
-     * the only navigation that mode has, and the header is where a reader
-     * looks for navigation. Full mode keeps it in the body as `.masthead`,
-     * below a header that is already full of catalogue controls.
-     *
-     * In full mode it lands above the hero, which is worth a second look
-     * whenever `AFFILIATES_ONLY` is turned off — an affiliate link above our
-     * own hero is the wrong ranking once there is something of our own to
-     * rank against. `src/site-mode.js` says the same about the partner
-     * section, for the same reason.
-     */
-    _browseNavHtml(storefronts = AFFILIATE_STOREFRONTS) {
+    /** Paid destinations and their disclosure travel together in either layout. */
+    _browseNavHtml(storefronts = [
+        ...AFFILIATE_STOREFRONTS,
+        { ...VRPORN, base: VRPORN_URL, label: VRPORN.partner, icon: 'video' }
+    ]) {
         const buttons = this._storefrontButtonsHtml(storefronts);
         if (!buttons) return '';
 
@@ -1493,20 +1456,8 @@ export class BrowseUI extends pc.EventHandler {
             </div>`;
     }
 
-    /**
-     * The body mount for the browse controls, used in full mode only.
-     *
-     * Affiliate-only mode renders the same group into `.site-header` instead
-     * — see `_headerHtml` — so this wrapper is never emitted there and the
-     * pills never appear twice.
-     *
-     * There is no advertisement in this row. There was for part of
-     * 2026-10-18, a 908x258 at the right-hand end called `top-billboard`;
-     * it is a 160x600 positioned down the right of the first screen now, not
-     * in this row and not in the flow at all. See `top-skyscraper` in
-     * `src/ads/zones.js`.
-     */
-    _mastheadHtml(storefronts = AFFILIATE_STOREFRONTS) {
+    /** Full mode has a separate catalog header and keeps partner links above the hero. */
+    _mastheadHtml(storefronts) {
         const nav = this._browseNavHtml(storefronts);
         return nav ? `<div class="masthead">${nav}</div>` : '';
     }
@@ -1528,7 +1479,8 @@ export class BrowseUI extends pc.EventHandler {
     _storefrontButtonsHtml(storefronts = AFFILIATE_STOREFRONTS) {
         return storefronts
             .map((s) => {
-                const full = `${s.label} at ${s.partner} — paid link, opens in a new tab`;
+                const destination = s.label === s.partner ? s.partner : `${s.label} at ${s.partner}`;
+                const full = `${destination} — paid link, opens in a new tab`;
                 return `
                     <a class="pill pill-movies" href="${escapeHtml(storefrontUrl(s))}"
                        target="_blank" rel="${AFFILIATE_LINK_REL}"
@@ -1536,6 +1488,7 @@ export class BrowseUI extends pc.EventHandler {
                        title="${escapeHtml(full)}" aria-label="${escapeHtml(full)}">
                         <span class="pill-icon">${(icons[s.icon] || icons.film)({ size: 18 })}</span>
                         <span class="pill-text">${escapeHtml(s.label)}</span>
+                        ${AFFILIATES_ONLY ? icons.external({ size: 14 }) : ''}
                     </a>`;
             })
             .join('');
@@ -2517,40 +2470,42 @@ export class BrowseUI extends pc.EventHandler {
         });
     }
 
-    /**
-     * The fixed header.
-     *
-     * ## Affiliate-only mode carries navigation now, and did not before
-     *
-     * It was the brand and nothing else, because every other control here
-     * acts on a catalogue this mode does not draw. Two things changed that
-     * on 2026-10-18:
-     *
-     * The two places a visitor can actually go — the partner storefront and
-     * the live cam shelf — came up here from a row in the body. They are
-     * site navigation, and the header is where a reader looks for site
-     * navigation; a row of pills below the fixed header was a second one.
-     *
-     * And the catalogue controls came back **inert**: drawn, dimmed, not
-     * focusable, under a Coming Soon overlay. Same reasoning as the
-     * placeholder shelves in `src/site-mode.js` — a page that shows only
-     * paid partner rows reads as a site that does nothing of its own, and
-     * the filters name the one thing this site does that no partner does.
-     *
-     * There is still no account control. That is not a Coming Soon: signing
-     * in works today, `/creator` and `/profile` open the auth modal, and
-     * putting "Coming Soon" over a feature that already exists would be the
-     * one false label on the page.
-     */
     _headerHtml() {
         if (AFFILIATES_ONLY) {
+            const brand = brandLockup({ symbolHeight: 44, wordmarkHeight: 28 });
             return `
-                <header class="site-header site-header-lite">
-                    <div class="brand">${brandLockup({ symbolHeight: 68, wordmarkHeight: 42 })}</div>
-                    ${this._browseNavHtml()}
-                    ${this._headerSoonHtml()}
+                <header class="site-header directory-bar">
+                    <button type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="directory-menu">
+                        ${icons.menu()}
+                    </button>
+                    <a class="brand" href="/">${brand}</a>
                 </header>
-            `;
+                <div class="directory-dock"></div>
+                <dialog id="directory-menu" aria-label="Site navigation">
+                    <aside class="directory-panel" aria-label="Directory">
+                        <div class="directory-logo">
+                            <a class="brand" href="/">${brand}</a>
+                            <button type="button" aria-label="Close navigation">${icons.close()}</button>
+                        </div>
+                        <nav class="directory-sections" aria-label="On this page">
+                            <a href="#browse-main" aria-current="location">${icons.home()}Home</a>
+                            <a href="#vrporn-vod">${icons.video()}VR videos</a>
+                            <a href="#cam-shelf">${icons.broadcast()}Live cams</a>
+                            <a href="#affiliates">${icons.grid()}Partner sites</a>
+                        </nav>
+                        <section class="directory-group">
+                            <h2>Paid links</h2>
+                            ${this._browseNavHtml()}
+                        </section>
+                        <section class="directory-group">
+                            <h2>Resources</h2>
+                            <div class="directory-resources">
+                                <a href="/support">${icons.help()}Support</a>
+                            </div>
+                        </section>
+                        ${this._headerSoonHtml()}
+                    </aside>
+                </dialog>`;
         }
 
         return `
@@ -2580,74 +2535,62 @@ export class BrowseUI extends pc.EventHandler {
         `;
     }
 
-    /**
-     * The catalogue controls in affiliate-only mode: drawn, dead, labelled.
-     *
-     * ## Why show a control that does nothing
-     *
-     * Because the alternative reads worse. With only partner rows on the
-     * page, a header holding nothing but a logo says this is a links page.
-     * The filters are the one thing here that no partner offers — sorting a
-     * library by 180° dome, 360° sphere and flat — so drawing them, greyed,
-     * says what the site is for rather than what it currently has. The
-     * placeholder shelves in `src/site-mode.js` make the same trade.
-     *
-     * The honesty of it rests entirely on the overlay. A dimmed control with
-     * no label is a bug; a dimmed control under "Coming Soon" is a roadmap.
-     * `.header-soon-veil` is the label, it is a sibling rather than a
-     * `::after` so it can carry the badge markup the rest of the site uses,
-     * and it is the part of this that must not be deleted.
-     *
-     * ## These are copies, and they must not be mistaken for the originals
-     *
-     * Two attributes are deliberately absent, and a test pins each:
-     *
-     * - **No `data-filter`.** `_bindHeader` binds every `[data-filter]` in
-     *   the mount. Today it is never called in this mode, but if
-     *   `AFFILIATES_ONLY` is ever flipped back these would be wired up
-     *   alongside the real nav and clicking a dead button would filter the
-     *   page from behind a Coming Soon sign.
-     * - **No `id="search-input"`.** That id is queried by exactly one
-     *   `querySelector`, which returns the first match in document order —
-     *   so a duplicate here would hand every search keystroke to the
-     *   disabled copy.
-     *
-     * `disabled` stops the click, `tabindex="-1"` keeps them out of the tab
-     * order, and `aria-hidden` on the groups keeps the whole dead set out of
-     * the accessibility tree. The badge is outside that and stays readable,
-     * with a `title` that says which features it covers — otherwise a screen
-     * reader gets "Coming Soon" attached to nothing.
-     */
     _headerSoonHtml() {
-        const filter = (label) => `<button type="button" disabled tabindex="-1">${label}</button>`;
-
+        const upcoming = ['VR', '180° dome', '360° sphere', 'Standard', 'My List', 'Library search', 'Send to headset'];
         return `
-            <div class="header-soon">
-                <nav class="site-nav" aria-hidden="true">
-                    ${filter('Home')}
-                    ${filter('VR')}
-                    ${filter('180° dome')}
-                    ${filter('360° sphere')}
-                    ${filter('Standard')}
-                    ${filter('My List')}
-                </nav>
-                <div class="header-right" aria-hidden="true">
-                    <div class="search-box">
-                        ${icons.search({ size: 16 })}
-                        <input type="search" placeholder="Titles, formats, genres"
-                            disabled tabindex="-1" />
-                    </div>
-                    <button class="icon-btn labelled" type="button" disabled tabindex="-1">
-                        ${icons.cast({ size: 18 })}<span>Send to headset</span>
-                    </button>
-                </div>
-                <div class="header-soon-veil">
-                    <span class="badge soon"
-                        title="Our own library, search and headset casting are not live yet">
-                        Coming Soon!
-                    </span>
-                </div>
-            </div>`;
+            <details class="directory-soon">
+                <summary>${icons.film()}Exclusive Content <span>Coming Soon!</span></summary>
+                ${upcoming.map(label => `<button type="button" disabled>${label}</button>`).join('')}
+            </details>`;
+    }
+
+    _bindDirectory() {
+        const dock = this.mount.querySelector('.directory-dock');
+        const dialog = this.mount.querySelector('#directory-menu');
+        const panel = dialog.querySelector('.directory-panel');
+        const open = this.header.querySelector('button');
+        const close = panel.querySelector('.directory-logo button');
+        const wide = matchMedia('(min-width: 1100px)');
+        const syncLayout = () => {
+            if (dialog.open) dialog.close();
+            (wide.matches ? dock : dialog).append(panel);
+            open.setAttribute('aria-expanded', 'false');
+        };
+        syncLayout();
+        wide.addEventListener('change', syncLayout);
+        open.addEventListener('click', () => {
+            dialog.showModal();
+            open.setAttribute('aria-expanded', 'true');
+            close.focus();
+        });
+        dialog.addEventListener('close', () => open.setAttribute('aria-expanded', 'false'));
+        close.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', event => {
+            if (event.target === dialog || event.target.closest('a')) dialog.close();
+        });
+
+        // A feed may become available after initial render, or disappear on refresh.
+        const sections = [...panel.querySelectorAll('.directory-sections a')].map(link => ({
+            link, section: this.mount.querySelector(link.hash)
+        }));
+        let active = sections[0];
+        const update = () => {
+            const top = this.header.offsetHeight + 32;
+            let current = sections[0];
+            for (const item of sections) {
+                if (item.link.hidden !== item.section.hidden) item.link.hidden = item.section.hidden;
+                if (!item.section.hidden && item.section.getBoundingClientRect().top <= top) current = item;
+            }
+            if (current === active) return;
+            active?.link.removeAttribute('aria-current');
+            current.link.setAttribute('aria-current', 'location');
+            active = current;
+        };
+        const changes = new MutationObserver(update);
+        for (const { section } of sections) changes.observe(section, { attributes: true, attributeFilter: ['hidden'] });
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        update();
     }
 
     /**

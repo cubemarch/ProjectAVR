@@ -646,105 +646,26 @@ test('the browse group is mounted in one place per site mode', () => {
     );
 });
 
-/**
- * The Coming Soon controls are scenery, and must stay scenery.
- *
- * Two attributes are absent on purpose and neither absence is visible by
- * looking at the rendered page, which is what makes them worth a test:
- *
- * - `data-filter` is what `_bindHeader` binds. It is not called in this mode
- *   today, so adding one here would break nothing *now* — it would break
- *   whenever `AFFILIATES_ONLY` is flipped back, by wiring a disabled button
- *   that filters the page from behind a Coming Soon sign.
- * - `id="search-input"` is queried by one `querySelector`, which takes the
- *   first match in document order. The dead copy is emitted before the real
- *   header in neither mode — but a duplicate id is a coin toss worth not
- *   flipping, and in affiliate-only mode the dead one would be the only one.
- */
-test('the Coming Soon header controls cannot be mistaken for the live ones', () => {
-    const soon = methodBody('_headerSoonHtml');
-
-    assert.doesNotMatch(soon, /data-filter/, 'no `data-filter`, so `_bindHeader` cannot wire them');
-    assert.doesNotMatch(soon, /id="search-input"/, 'no duplicate of the real search field id');
-    assert.doesNotMatch(soon, /id="compat-btn"|id="account-slot"/, 'and no other live id');
-
-    // Inert three ways: the attribute stops the click, `tabindex` keeps them
-    // out of the tab order, and `aria-hidden` keeps the set out of the
-    // accessibility tree.
-    //
-    // Walked tag by tag rather than counted, because the six filters are
-    // emitted from one `filter()` helper and a count of the source would be
-    // three where the page has eight. This way a ninth control added without
-    // the attributes fails whether it is written out or generated.
-    const tags = soon.match(/<(?:button|input)\b[^>]*>/g) || [];
-    assert.equal(tags.length, 3, 'the filter helper, the search field and Send to headset');
-    for (const tag of tags) {
-        assert.match(tag, /\bdisabled\b/, `not disabled: ${tag.replace(/\s+/g, ' ')}`);
-        assert.match(tag, /tabindex="-1"/, `focusable: ${tag.replace(/\s+/g, ' ')}`);
+test('the directory uses one responsive panel with working links and a separate exclusive content preview', () => {
+    const header = methodBody('_headerHtml');
+    assert.match(header, /aria-controls="directory-menu"/);
+    assert.match(header, /<dialog id="directory-menu"/);
+    assert.equal(header.match(/<aside class="directory-panel"/g).length, 1);
+    for (const id of ['browse-main', 'vrporn-vod', 'cam-shelf', 'affiliates']) {
+        assert.ok(header.includes('href="#' + id + '"'));
     }
-
-    // And the helper is called once per filter, so the page draws eight dead
-    // controls from those three templates.
-    assert.equal((soon.match(/\$\{filter\('/g) || []).length, 6, 'six filters');
-    assert.equal((soon.match(/aria-hidden="true"/g) || []).length, 2, 'both groups are hidden from AT');
-});
-
-/**
- * The overlay is the only thing making the dimmed controls honest.
- *
- * A greyed-out control with no label is a bug report. The same control under
- * "Coming Soon" is a roadmap. The badge is deliberately outside the
- * `aria-hidden` groups, so the one part of this a screen reader reaches is
- * the part that explains the rest.
- */
-test('the Coming Soon controls are labelled as such', () => {
     const soon = methodBody('_headerSoonHtml');
-    assert.match(soon, /header-soon-veil/, 'the veil is present');
-    assert.match(soon, /Coming Soon!/, 'and says so in words');
-    assert.doesNotMatch(
-        soon.slice(soon.indexOf('header-soon-veil')),
-        /aria-hidden/,
-        'the label itself is not hidden from a screen reader'
-    );
-
-    // The veil covers the group, so there is no viewport in which a dimmed
-    // control is visible and its explanation is not.
-    assert.match(css, /\.header-soon-veil\s*\{[^}]*position:\s*absolute/, 'the veil is positioned');
-    assert.match(css, /\.header-soon\s*\{[^}]*position:\s*relative/, 'against the group it covers');
+    assert.ok(soon.includes('Exclusive Content <span>Coming Soon!</span>'));
+    assert.ok(!header.includes('href="/affiliates"'));
+    assert.ok(!methodBody('_footerHtml').includes("'/affiliates'"));
+    assert.match(soon, /<button type="button" disabled>/);
+    assert.doesNotMatch(soon, /data-filter|id="(?:compat-btn|account-slot|search-input)"/);
+    const bind = methodBody('_bindDirectory');
+    assert.match(bind, /dialog.showModal/);
+    assert.match(bind, /wide.matches \? dock : dialog/);
 });
 
-/**
- * Order of concession in the affiliate-only header.
- *
- * The responsive section's own rule is never to hide a control that is not
- * reachable elsewhere on the same screen. The Coming Soon group is the single
- * exception in the file, because it is not reachable anywhere by anyone. That
- * makes it the first thing to drop when the bar runs short — and the live
- * pills and their disclosure must never be dropped at all, at any width.
- */
-test('the dead controls give way before the live ones', () => {
-    assert.match(
-        css,
-        /@media \(max-width: 1720px\)\s*\{\s*\.header-soon > \.header-right\s*\{\s*display: none/,
-        'the dead search and Send to headset go first'
-    );
-    assert.match(
-        css,
-        /@media \(max-width: 1280px\)\s*\{\s*\.header-soon\s*\{\s*display: none/,
-        'then the dead filters'
-    );
-
-    // The lead has to hold the badge. Shorter and the label's tail sits on
-    // "Home", which is the bug the lead exists to prevent and which fails
-    // nothing — it just quietly hides the first filter again.
-    const lead = css.match(/--soon-lead:\s*(\d+)px/);
-    assert.ok(lead, 'the lead is declared');
-    assert.ok(Number(lead[1]) >= 125, `the lead (${lead[1]}px) is wider than the badge`);
-
-    // Nothing anywhere in the stylesheet hides the live group or its
-    // disclosure. A breakpoint that dropped the sentence and kept the pills
-    // would be an undisclosed paid link at that width only — which is the
-    // kind of bug nobody finds by looking at one browser window.
+test('the partner disclosure stays with its links at every width', () => {
     for (const sel of ['browse-nav-group', 'browse-disclosure', 'browse-nav']) {
         const rules = css.match(new RegExp(`\\.${sel}[^{]*\\{[^}]*\\}`, 'g')) || [];
         assert.ok(rules.length > 0, `${sel} has rules`);

@@ -222,179 +222,6 @@ body.is-immersive #render-canvas {
     color: var(--text-faint);
 }
 
-/* ------------------------------------------- the affiliate-only header --
- *
- * Same bar, different contents: the brand, the two live pills with their
- * disclosure, and a dead copy of the catalogue controls under a Coming Soon
- * sign. Markup in `BrowseUI._headerHtml` and `_headerSoonHtml`.
- *
- * ## The whole block is a height budget
- *
- * `--header-h` is 96px and the brand lockup is a 68px image, so there are
- * about 28px of slack for everything else in the row. The browse group is
- * two stacked lines — pills over disclosure — and at the body sizes that
- * stack is 45 + 13 + 19 = 77px, which fits but leaves nothing. So the pills
- * come down to a 36px button and the disclosure to 11px on a 4px gap: 57px,
- * comfortably inside the bar at both header heights.
- *
- * Shrinking the disclosure is the one thing here that needs justifying,
- * because it is a legal notice. 11px is small, not hidden: it is the same
- * colour as the rest of the secondary text, directly under the links it
- * covers, and never clipped. What it must not become is `display: none` at
- * some breakpoint while the pills stay — see the breakpoints below, where
- * the whole group goes or stays together.
- */
-.site-header-lite .browse-nav-group {
-    gap: 4px;
-    flex-shrink: 0;
-}
-
-.site-header-lite .browse-disclosure {
-    max-width: none;
-    font-size: 11px;
-    line-height: 1.35;
-}
-
-.site-header-lite .browse-nav {
-    flex-wrap: nowrap;
-    gap: 12px;
-}
-
-.site-header-lite .browse-nav .pill {
-    padding: 9px 17px;
-    font-size: 14px;
-}
-
-/*
- * ## The Coming Soon group
- *
- * `margin-left: auto` puts it at the right-hand end, which is where these
- * controls live in full mode — a reader who comes back when they are real
- * finds them where they already were.
- *
- * `position: relative` is the anchor for the veil, and the veil is a real
- * element rather than a `::after` so it can hold the site's own `.badge`.
- */
-.header-soon {
-    position: relative;
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    min-width: 0;
-}
-
-/*
- * Dimmed, blurred and unclickable.
- *
- * `pointer-events: none` is belt and braces over the `disabled` attribute in
- * the markup — it also stops the text cursor and the hover affordances, so
- * nothing about the group invites a click that will not happen.
- *
- * The blur is deliberately slight. Enough that the controls read as not-yet
- * rather than as broken, not so much that the words stop being legible —
- * the point of drawing them at all is that a reader can see *what* is
- * coming, and an unreadable smear says nothing a grey box would not.
- *
- * The opacity was 0.4, which did not survive the veil being laid over it.
- * Two dimmings compose: `--text-dim` at 0.4 over `--bg` is #47474F, and
- * 62% black on top of that is #1B1B1F — 1.12:1 against the page, which is
- * not dim, it is gone. Each value was defensible alone and the pair was
- * not, which is the usual way a stacked opacity goes wrong. Raised here
- * and lightened in the veil, splitting the correction between the two
- * layers so neither has to carry it alone; the group now runs 2.4:1 at the
- * badge end to 3.3:1 at the far end.
- */
-.header-soon > .site-nav,
-.header-soon > .header-right {
-    opacity: 0.58;
-    filter: blur(0.4px);
-    pointer-events: none;
-    user-select: none;
-}
-
-/* `margin-left` is the parent's job here — this is one of two children in a
-   flex row, not the row's right-hand end. Left as `auto` it would push the
-   search box away from the nav and spread the dead group across the bar. */
-.header-soon > .header-right {
-    margin-left: 0;
-}
-
-/*
- * The label, and the reason the rest of this is honest rather than broken.
- *
- * ## The badge leads the group; it does not sit on top of it
- *
- * Centred — the obvious first try — the badge lands squarely on "180° dome"
- * and "360° sphere" and hides them. Which defeats the entire point: these
- * controls are drawn so a reader can see *what* is coming, and the two
- * format filters are the most specific thing the header says about this
- * site. A label that obscures its subject is worse than no label.
- *
- * So the veil extends to the left of the controls into space the row has
- * spare, and the badge sits at that leading edge: "Coming Soon!" and then,
- * dimmed, the things that are. It reads in the same direction as the row.
- *
- * `--soon-lead` is that extension and it is sized to the badge, not picked:
- * the label renders about 120px wide, and the rest is the gap that keeps it
- * off "Home". Measured, because a lead shorter than the badge does not
- * overflow or wrap — it quietly reinstates the bug, with the badge's tail
- * sitting over the first filter.
- *
- * It is also why the group's lower breakpoint is 1280 and not 1180. At 1180
- * there are only 115px between the live pills and the first filter, so the
- * lead would have to eat into the affiliate disclosure. The extra width has
- * to come from somewhere, and dropping a decorative group early is cheaper
- * than crowding a legal notice. (1280 is the skyscraper's floor as well,
- * which is a coincidence — different constraint, same round number.)
- *
- * The right inset is 0 and not negative. The controls already end on the
- * 4vw gutter, so anything bled off that side puts the veil outside the
- * column every other row on the page lines up with.
- */
-.header-soon {
-    --soon-lead: 140px;
-}
-
-.header-soon-veil {
-    position: absolute;
-    inset: -7px 0 -7px calc(-1 * var(--soon-lead));
-    display: grid;
-    place-items: center start;
-    border-radius: 8px;
-    /*
-     * Stops in pixels, not percentages, because the two halves of this
-     * gradient have different jobs and only one of them scales.
-     *
-     * The first `--soon-lead` of it backs the badge and should stay heavy;
-     * everything after it is over the controls and should get out of the
-     * way. As percentages those two regions move apart whenever the group's
-     * width changes — the lead is a fixed 140px, so on a wide header it is
-     * a fifth of the gradient and on a narrow one a third, and a stop
-     * picked to sit at the badge's trailing edge only does on the viewport
-     * it was picked at. Anchoring to the same variable the lead uses keeps
-     * the heavy part exactly as wide as the thing it exists to back.
-     *
-     * The 120px fall-off is about one nav item: enough that the edge is a
-     * gradient and not a line, short enough that "Home" is already clear of
-     * the dark end.
-     */
-    background: linear-gradient(
-        90deg,
-        rgba(10, 10, 12, 0.72) 0,
-        rgba(10, 10, 12, 0.62) var(--soon-lead),
-        rgba(10, 10, 12, 0.24) calc(var(--soon-lead) + 120px),
-        rgba(10, 10, 12, 0) 100%
-    );
-    pointer-events: none;
-}
-
-/* Left at `.badge.soon`'s own 11px. It was bumped to 12 to read as a label
-   rather than a tag, and the 8px that bought cost more in lead than it was
-   worth. The shadow does the same job: it lifts the badge off the scrim. */
-.header-soon-veil .badge {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-}
 
 .icon-btn {
     display: grid;
@@ -1162,50 +989,6 @@ body.is-immersive .player-shell .avr-video {
  */
 
 /*
- * Two tiers for the Coming Soon group, above everything else, because it is
- * the one thing in the header that can be dropped without cost.
- *
- * The rule at the top of this section — never hide a control that is not
- * reachable elsewhere on the same screen — does not bind here, and this is
- * the only place in the file that is true. These controls are not reachable
- * anywhere, by anyone, on any screen: they are disabled copies. Dropping
- * them costs a reader nothing and buys the live navigation its room back.
- *
- * So the order of concession for the affiliate-only header is: the dead
- * search and Send to headset first, then the dead filters, and the brand,
- * the two pills and the disclosure never. A Coming Soon sign is the first
- * thing to go when the bar runs short, not the last.
- *
- * **Both numbers are set by the badge, not by the controls.** That is the
- * non-obvious part and it is worth stating once: the measured widths say
- * the full row fits down to about 1660 and the filters alone down to about
- * 1150. Neither is the breakpoint. The veil reaches 140px to the left of
- * the controls to seat its label, and that lead is what runs out first.
- *
- * - **1720** — below it the lead crosses into the affiliate disclosure.
- *   Measured at 1661, where the badge landed on "Paid link. We earn…".
- * - **1280** — below it the lead crosses the disclosure again, this time
- *   with the filters alone.
- *
- * In both cases the group goes rather than the lead shrinking, because a
- * shorter lead does not fail visibly: it puts the badge's tail back on
- * "Home" and quietly hides the first filter. An unlabelled set of dimmed
- * controls is a bug report, so if the label does not fit, neither does the
- * group. See `--soon-lead`.
- */
-@media (max-width: 1720px) {
-    .header-soon > .header-right {
-        display: none;
-    }
-}
-
-@media (max-width: 1280px) {
-    .header-soon {
-        display: none;
-    }
-}
-
-/*
  * A header-only tier above the three below.
  *
  * The brand is a 237px-wide pair of images that cannot reflow or abbreviate,
@@ -1320,77 +1103,6 @@ body.is-immersive .player-shell .avr-video {
         flex: 1 0 100%;
         font-size: 13px;
         padding-bottom: 2px;
-    }
-
-    /*
-     * The lite header wraps to brand-over-pills here, and what sits below it
-     * is reserved by a flat `--header-h` — `#browse-main.affiliates-only`
-     * pads by exactly that. A header taller than its own reservation tucks
-     * the first shelf heading underneath it, so this tier is not cosmetic:
-     * it is what keeps the two numbers true.
-     *
-     * Untrimmed the stack measures 137px against a 128px reservation. The
-     * brand gives up 8px and the padding 4, which lands it at 123 and leaves
-     * a little room — enough that the disclosure can take a second line on a
-     * narrow phone without the heading below going under the gradient.
-     *
-     * The disclosure's own size is not in here. It is a legal notice, it is
-     * already at 11px, and shrinking it further to win back a few pixels of
-     * layout is the wrong thing to trade.
-     */
-    .site-header-lite {
-        gap: 4px 14px;
-        padding: 7px 4vw 7px;
-    }
-
-    .site-header-lite .brand-symbol {
-        height: 48px;
-    }
-
-    .site-header-lite .brand-word {
-        height: 30px;
-    }
-
-    /*
-     * The disclosure wraps here rather than being clipped.
-     *
-     * `flex-shrink: 0` up at the desktop sizes is what stops the group
-     * giving way to the Coming Soon controls. On a phone there are no
-     * Coming Soon controls and nothing to protect it from, and keeping it
-     * meant the sentence stayed one 323px line inside a 294px column — so
-     * at 320px the last few words were cut off by the body's
-     * `overflow-x: hidden`. A clipped affiliate disclosure is not a
-     * disclosure, and it is clipped silently, which is worse: it costs
-     * nothing on the 390px phone anyone would check it on.
-     */
-    .site-header-lite .browse-nav-group {
-        flex-shrink: 1;
-        min-width: 0;
-    }
-
-    /*
-     * The storefronts go two to a row here.
-     *
-     * With SexLikeReal's three beside AEBN's one (2026-10-29) the row is four
-     * pills, and `nowrap` above kept them on one line by clipping every label
-     * — "All Mo", "VR P", "Free" at 390px, worse at 320. A paid link whose
-     * name is cut off is a button nobody can read, beside a disclosure that
-     * still says it is there.
-     *
-     * `auto-fit` against a minimum rather than a fixed two, so one storefront
-     * is one full-width pill and five is three rows, without this rule having
-     * to know the count. 128px is the widest label, "All Movies", with its
-     * icon and the padding below.
-     */
-    .site-header-lite .browse-nav {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-        gap: 8px;
-    }
-
-    .site-header-lite .browse-nav .pill {
-        justify-content: center;
-        padding: 8px 12px;
     }
 
     .header-right {
@@ -3463,56 +3175,6 @@ body.is-profile {
     padding-top: var(--header-h);
 }
 
-/*
- * The one width where the header outgrows its own reservation.
- *
- * `--header-h` is a flat 128px on phones and the lite header is trimmed to
- * land at 123. Below about 340px the disclosure takes a second line, the
- * header becomes 138, and the first shelf heading ends up under it.
- *
- * Overridden here rather than by raising `--header-h`, because that variable
- * is also the offset for the billboard, the body masthead and the
- * skyscraper, none of which are on the page in this mode. This is the only
- * consumer that needs the bigger number, so it is the only one that gets it.
- *
- * ## It has to be below the rule it overrides, not up in the 480 tier
- *
- * Written there — which is where the rest of the narrow-phone rules live and
- * where this one reads better — it lost. Both selectors are
- * `#browse-main.affiliates-only`, a media query adds no specificity, and the
- * base rule above is later in the file. The result was a 128px reservation
- * under a 138px header and the heading ten pixels beneath it, which is
- * exactly the bug this rule exists to fix.
- */
-/*
- * ## Two rows of storefronts, and the reservation that has to match them
- *
- * Since four storefronts (2026-10-29) the pills go two to a row below 560px,
- * which adds a row to the header: measured 165px from 560 down to 359, and
- * 180 below that, where the disclosure takes its second line. The column
- * count is set here rather than left to `auto-fit`, so the width at which the
- * header grows is a number written down beside the padding that answers it,
- * not one that moves whenever a label does.
- *
- * Each tier reserves the measured header plus room for the heading to clear
- * it, the same margin the 128/123 pairing above leaves.
- */
-@media (max-width: 560px) {
-    .site-header-lite .browse-nav {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    #browse-main.affiliates-only {
-        padding-top: 172px;
-    }
-}
-
-@media (max-width: 360px) {
-    #browse-main.affiliates-only {
-        padding-top: 188px;
-    }
-}
-
 /* The panel's borders exist to separate paid rows from our own. In this mode
    there is nothing above it to separate from, and a rule across the top of an
    otherwise empty page just reads as a seam. */
@@ -3529,15 +3191,8 @@ body.is-profile {
     font-size: 13px;
 }
 
-/* ======================================================================
-   The browse controls: the two places a visitor can go, and the sentence
-   that discloses one of them. Built in `BrowseUI._browseNavHtml`.
-
-   One group, two mount points. Affiliate-only mode renders it inside
-   `.site-header` beside the brand; full mode renders it in the body inside
-   `.masthead`. The sizing below is the body treatment — the header variant
-   overrides it in the header block above, where the 96px budget is.
-   ====================================================================== */
+/* The full catalog places the partner links above its hero. Directory
+   mode uses the same links and disclosure in the navigation panel. */
 
 .masthead {
     display: flex;
@@ -3888,7 +3543,6 @@ body.is-profile {
 #vrporn-vod .affiliate-card { width: clamp(234px, 22vw, 340px); }
 #vrporn-vod .affiliate-art { aspect-ratio: 16 / 9; }
 #vrporn-vod .affiliate-art img { object-fit: contain; }
-.vrporn-all { color: #c7baff; font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
 .vrporn-disclosure, .vrporn-status { font-size: 13px; color: #bbb9c7; }
 .vrporn-status { margin: 0 4vw 10px; }
 .vrporn-tools:not([hidden]) { display: flex; gap: 8px; margin-left: auto; }
@@ -6388,4 +6042,169 @@ body.scene-panel-open {
     margin: 0;
     max-width: 70ch;
     line-height: 1.5;
+}
+
+/* Directory navigation. The same panel lives in the desktop dock or the mobile dialog. */
+#browse-root:has(.directory-bar) {
+    --header-h: 64px;
+    --directory-width: 232px;
+}
+.directory-bar.site-header {
+    background: #101017f5;
+    height: var(--header-h);
+    flex-flow: row nowrap;
+    border-bottom: 1px solid #ffffff12;
+    padding: 0 14px;
+    gap: 14px;
+}
+.directory-bar button, .directory-logo button {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    color: #e5e2f6;
+    background: #ffffff0b;
+}
+.directory-bar .brand, .directory-logo .brand { gap: 5px; }
+.directory-bar .brand-symbol, .directory-logo .brand-symbol { height: 44px; }
+.directory-bar .brand-word, .directory-logo .brand-word { height: 28px; }
+.directory-dock { display: none; }
+#directory-menu {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(292px, 92vw);
+    height: 100%;
+    max-height: none;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: #101017;
+    color: var(--text);
+}
+#directory-menu::backdrop { background: #030309b5; backdrop-filter: blur(5px); }
+html:has(#directory-menu[open]) { overflow: hidden; }
+.directory-panel {
+    background: linear-gradient(162deg, #201a32 0, #11111b 180px, #101016 100%);
+    border-right: 1px solid #ffffff12;
+    padding: 0 14px calc(24px + env(safe-area-inset-bottom));
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #403950 transparent;
+}
+.directory-logo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 78px;
+    padding-inline: 9px;
+}
+.directory-group, .directory-soon {
+    border-top: 1px solid #ffffff12;
+    padding-top: 14px;
+    margin-top: 14px;
+}
+.directory-group h2 {
+    margin: 0 12px 8px;
+    color: #a5a2b9;
+    font-size: 11px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+}
+.directory-panel :is(nav, .directory-resources) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+}
+.directory-panel :is(nav a, .directory-resources a, summary, .directory-soon button) {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    min-height: var(--menu-row, 46px);
+    padding: 7px 12px;
+    color: #d3d2e1;
+    background: transparent;
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    box-shadow: none;
+    font: 550 14px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    letter-spacing: -.01em;
+    transform: none;
+    animation: none;
+    transition: background-color .16s, color .16s;
+}
+.directory-panel a[hidden] { display: none; }
+.directory-panel .pill::after { content: none; }
+.directory-panel .pill .pill-icon { display: flex; transform: none; }
+.directory-panel svg { flex-shrink: 0; color: #a6a3bd; stroke-width: 1.75; }
+.directory-panel .pill > svg { margin-left: auto; color: #89869d; }
+.directory-panel :is(nav a, .directory-resources a, summary):hover,
+.directory-logo button:hover, .directory-bar button:hover {
+    color: white;
+    background: #ffffff0d;
+}
+.directory-panel :is(a, button, summary):focus-visible, .directory-bar :focus-visible {
+    outline: 2px solid #b2a0ff;
+    outline-offset: 1px;
+}
+.directory-panel .directory-sections a[aria-current] {
+    color: white;
+    background: linear-gradient(104deg, #6a4aed55, #9b5def21);
+    border-color: #a187ff42;
+    box-shadow: inset 3px 0 #a88aff;
+}
+.directory-panel :is(a:hover, a[aria-current]) svg { color: #c3adff; }
+.directory-panel .browse-nav-group { gap: 8px; }
+.directory-panel .browse-disclosure { margin: 0 12px; font-size: 12px; line-height: 1.5; color: #aaa7bb; }
+.directory-panel .directory-soon summary {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    row-gap: 6px;
+    cursor: pointer;
+    list-style: none;
+}
+.directory-soon summary::-webkit-details-marker { display: none; }
+.directory-soon summary span {
+    grid-column: 2;
+    justify-self: start;
+    border-radius: 6px;
+    padding: 4px 6px;
+    color: #c4b7ff;
+    font-size: 10px;
+    background: #8265ff20;
+}
+.directory-soon button:disabled { cursor: default; color: #9895ab; padding-left: 46px; }
+#browse-main.affiliates-only > :is(#cam-shelf, #vrporn-vod, #affiliates) {
+    scroll-margin-top: calc(var(--header-h) + 16px);
+}
+@media (min-width: 1100px) {
+    #browse-root:has(.directory-bar) { --header-h: 0px; }
+    .directory-bar.site-header, .directory-logo button { display: none; }
+    .directory-panel { --menu-row: clamp(38px, 4.3vh, 46px); padding-bottom: 14px; }
+    .directory-panel :is(nav, .directory-resources) { gap: 2px; }
+    .directory-logo { height: 70px; }
+    .directory-group, .directory-soon { margin-top: 10px; padding-top: 10px; }
+    .directory-group h2 { margin-bottom: 5px; }
+    .directory-dock {
+        display: block;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--directory-width);
+        z-index: 30;
+    }
+    .has-age-banner .directory-dock { bottom: var(--age-banner-h, 76px); }
+    #browse-main.affiliates-only, #browse-main.affiliates-only ~ .site-footer {
+        margin-left: var(--directory-width);
+    }
+    .affiliates-only .directory-intro { padding-block: 26px 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #directory-menu[open] { animation: directory-enter .2s var(--ease); }
+    @keyframes directory-enter { from { transform: translateX(-100%); } }
 }

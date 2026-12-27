@@ -6,6 +6,13 @@ const svg = (paths, opts = {}) =>
     `stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
 export const icons = {
+    menu: (o) => svg('<path d="M3 5h18M3 12h18M3 19h18"/>', o),
+    home: (o) => svg('<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>', o),
+    broadcast: (o) => svg('<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>', o),
+    grid: (o) => svg('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>', o),
+    book: (o) => svg('<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>', o),
+    help: (o) => svg('<circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.3 2.2Q12 12.3 12 14m0 3h.01"/>', o),
+    video: (o) => svg('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/>', o),
     play: (o) => svg('<polygon points="6 3 20 12 6 21 6 3"/>', { fill: 'currentColor', ...o }),
     film: (o) =>
         svg(
