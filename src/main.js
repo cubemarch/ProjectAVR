@@ -25,7 +25,7 @@ import { ageState, onAgeChange } from './age-state.js';
 import { watchFirstInteraction } from './first-interaction.js';
 import { fillAdSlots } from './ads/juicyads.js';
 
-installNewsletter();
+const resumeNewsletterAfterGate = installNewsletter();
 
 window.addEventListener('lx-consent', () => {
     if (window.lxConsent?.ads) fillAdSlots();
@@ -168,7 +168,10 @@ async function boot() {
 
         wasOk = age.ok;
 
-        if (age.ok) location.reload();
+        if (age.ok) {
+            resumeNewsletterAfterGate();
+            location.reload();
+        }
     });
 
     await syncViewerState();

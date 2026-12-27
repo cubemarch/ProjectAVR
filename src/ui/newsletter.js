@@ -2,15 +2,28 @@ import { brandLockup } from './brand-mark.js';
 import { newsletterConversion } from '../newsletter-conversion.js';
 import '../styles/newsletter.css';
 
-const invited = () => /(?:^|; )(?:lx_news|avr_session|lx_campaign)=/.test(document.cookie);
+const DISMISSED = 'lx:newsletter-dismissed';
+const RESUME = 'lx:newsletter-due';
+const DELAY = 5000;
+
+function subscribed() {
+    try { return document.cookie.split('; ').includes('lx_news=1'); }
+    catch { return false; }
+}
 
 export function installNewsletter() {
-    let first = false;
-    try {
-        first = !localStorage.getItem('lx:invited') && localStorage.getItem('avr:cams') === null;
-    } catch { first = false; }
-
+    // Count from navigation, even on a slow device that loads the player bundle late.
+    let due = performance.timeOrigin + DELAY;
     let opened = false;
+    try {
+        opened = sessionStorage.getItem(DISMISSED) === '1';
+        const previous = Number(sessionStorage.getItem(RESUME));
+        sessionStorage.removeItem(RESUME);
+        if (previous > 0 && previous <= due && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+            due = previous;
+        }
+    } catch { /* The network check still works when browser storage is blocked. */ }
+
     document.addEventListener('click', event => {
         if (event.target.closest?.('[data-newsletter]')) {
             document.querySelector('#directory-menu[open]')?.close();
@@ -21,21 +34,35 @@ export function installNewsletter() {
             newsletterConversion();
         }
     });
-    const skip = () => opened || invited() || !['/', '/index.html'].includes(location.pathname) ||
+    const skip = () => opened || subscribed() || !['/', '/index.html'].includes(location.pathname) ||
         new URLSearchParams(location.search).has('play');
     const busy = () => document.hidden || document.querySelector('#age-gate-root,#image-gate-root,dialog[open],.cam-theatre:not([hidden])') ||
         document.activeElement?.matches('input,textarea,select,[contenteditable]');
-    async function auto() {
+    function show() {
         if (skip()) return;
-        if (busy()) return setTimeout(auto, 1000);
+        if (busy()) return setTimeout(show, 500);
+        opened = true;
+        invite('popup');
+    }
+    async function check(retry = true) {
+        if (skip()) return;
         try {
             const res = await fetch('/api/newsletter/invitation', { cache: 'no-store' });
-            if (!res.ok || (await res.json()).show !== true || skip()) return;
-            if (busy()) return setTimeout(auto, 1000);
-            invite('popup');
-        } catch { /* When eligibility is unknown, the menu remains available. */ }
+            if (res.status >= 500 && retry) return setTimeout(() => check(false), 1000);
+            if (res.ok && (await res.json()).show === true) setTimeout(show, Math.max(0, due - Date.now()));
+        } catch {
+            // Never guess eligibility when the server cannot be reached.
+            if (retry) setTimeout(() => check(false), 1000);
+        }
     }
-    if (first && !invited()) setTimeout(auto, 5000);
+    // Overlap the IP lookup with the last second of the countdown.
+    if (!skip()) setTimeout(check, Math.max(0, due - Date.now() - 1000));
+
+    // Only the automatic age-gate reload inherits this visit's deadline.
+    return () => {
+        if (skip()) return;
+        try { sessionStorage.setItem(RESUME, String(due)); } catch { /* Reload starts a new timer. */ }
+    };
 }
 
 function invite(source) {
@@ -72,7 +99,7 @@ function invite(source) {
     document.body.append(box);
     box.querySelector('.news-close').onclick = () => box.close();
     box.addEventListener('close', () => {
-        try { localStorage.setItem('lx:invited', '1'); } catch { /* Storage unavailable. */ }
+        try { sessionStorage.setItem(DISMISSED, '1'); } catch { /* Storage unavailable. */ }
         box.remove();
     });
     box.onclick = event => {
