@@ -21,6 +21,14 @@
 # hears a probe.
 
 # ---------------------------------------------------------------- build --
+FROM node:22-bookworm-slim AS preview-censor
+WORKDIR /app/services/censor
+COPY services/censor/package*.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY services/censor/src ./src
+COPY services/censor/scripts/install-video-model.js ./scripts/
+RUN node scripts/install-video-model.js
+
 FROM node:22-bookworm-slim AS build
 
 WORKDIR /app
@@ -52,6 +60,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
+COPY --from=preview-censor /app/services/censor ./services/censor
 COPY server ./server
 COPY src ./src
 COPY public ./public

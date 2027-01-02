@@ -27,3 +27,6 @@ data/
 
 # Contentsquare wizard (generated)
 .cs-wizard/
+
+# Pinned censor weights fetched for local video processing.
+services/censor/model/*.onnx

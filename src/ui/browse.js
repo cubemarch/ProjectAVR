@@ -20,6 +20,7 @@ import { HEADSET_GUIDE } from '../guides.js';
 import { EVENTS, observePartner, track, trackSearch } from '../analytics.js';
 import { adSlotHtml, bioCardAdHtml, fillAdSlots, nativeStripHtml } from '../ads/juicyads.js';
 import { AD_PLACEMENTS } from '../ads/zones.js';
+import { previewShelfHtml, initPreviews } from './scene-previews.js';
 import { CamShelf, camSkeletonHtml, camsExpected } from './cams.js';
 import {
     PROJECTION,
@@ -260,6 +261,7 @@ export class BrowseUI extends pc.EventHandler {
                 <!-- Directory mode puts these links in the left menu. -->
                 ${AFFILIATES_ONLY ? '' : this._mastheadHtml()}
                 ${AFFILIATES_ONLY ? '' : '<div id="billboard-slot"></div>'}
+                ${previewShelfHtml()}
                 <section id="vrporn-vod" class="shelf affiliate-shelf" data-program="${VRPORN.id}"
                          data-partner="${VRPORN.partner}" aria-labelledby="vrporn-heading">
                     <div class="shelf-head">
@@ -856,6 +858,13 @@ export class BrowseUI extends pc.EventHandler {
         }
 
         this._renderAffiliates();
+    }
+
+    refreshPreviews() {
+        const shelf = this.mount.querySelector('#full-scene-previews');
+        if (!shelf) return;
+        this._bindShelfArrows(shelf);
+        initPreviews(shelf);
     }
 
     async refreshVrPorn() {
@@ -2504,6 +2513,7 @@ export class BrowseUI extends pc.EventHandler {
                         </div>
                         <nav class="directory-sections" aria-label="On this page">
                             <a href="#browse-main" aria-current="location">${icons.home()}Home</a>
+                            <a href="#full-scene-previews">${icons.play()}Full Scene Previews</a>
                             <a href="#vrporn-vod">${icons.video()}VR videos</a>
                             <a href="#cam-shelf">${icons.broadcast()}Live cams</a>
                             <a href="#affiliates">${icons.grid()}Partner sites</a>

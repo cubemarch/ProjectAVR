@@ -565,6 +565,7 @@ export function decode(
     { scale, padX, padY, width, height, left = 0, top = 0 },
     {
         all = false,
+        targetIds = CENSOR_IDS,
         conf = CONF,
         genitalConf = GENITAL_CONF,
         breastConf = BREAST_CONF,
@@ -639,7 +640,7 @@ export function decode(
         // to one box rather than compounding.
         let placed = false;
 
-        for (const id of CENSOR_IDS) {
+        for (const id of targetIds) {
             const score = raw[(4 + id) * anchors + a];
 
             // Tracked across every anchor, including ones that place nothing,
@@ -751,6 +752,7 @@ async function pass(box, options) {
         );
     }
 
+    if (options === videoOptions && !head.data.every(Number.isFinite)) throw Error('Invalid video inference');
     return decode(head.data, head.dims, box, options);
 }
 
@@ -831,3 +833,12 @@ export const _internals = {
     TILE_OVERLAP,
     MAX_TILES
 };
+
+// Select video classes before suppression. A stronger overlapping detection
+// from the poster policy must never suppress an exposed-genital detection.
+const VIDEO_IDS = ['FEMALE_GENITALIA_EXPOSED', 'MALE_GENITALIA_EXPOSED'].map(label => CLASSES.indexOf(label));
+export const videoOptions = Object.freeze({ targetIds: Object.freeze(VIDEO_IDS), wholeTile: GENITAL_CONF });
+export async function detectVideoFrame(data) {
+    if (data.length !== SIDE * SIDE * 3 || VIDEO_IDS.includes(-1)) throw Error('Invalid video detector input');
+    return pass({ data, scale: 1, padX: 0, padY: 0, width: SIDE, height: SIDE }, videoOptions);
+}

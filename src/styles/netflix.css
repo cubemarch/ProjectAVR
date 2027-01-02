@@ -6211,3 +6211,49 @@ html:has(#directory-menu[open]) { overflow: hidden; }
     #directory-menu[open] { animation: directory-enter .2s var(--ease); }
     @keyframes directory-enter { from { transform: translateX(-100%); } }
 }
+
+/* The first shelf has separate controls for local playback and paid visits. */
+#full-scene-previews { margin: 12px 0 28px; scroll-margin-top: calc(var(--header-h) + 16px); }
+#full-scene-previews .shelf-head { flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+#full-scene-previews .shelf-track { gap: 14px; }
+.preview-card {
+    flex: 0 0 clamp(235px, 22vw, 340px);
+    min-width: 0;
+    background: #181821;
+    border: 1px solid #ffffff13;
+    border-radius: 14px;
+    overflow: hidden;
+}
+.preview-play { display: block; width: 100%; text-align: left; background: none; padding: 0; color: white; border: 0; cursor: pointer; }
+.preview-art { display: block; aspect-ratio: 2 / 1; position: relative; background: linear-gradient(120deg,#262336,#15141d); }
+.preview-art img { width: 100%; height: 100%; object-fit: cover; }
+.preview-action, .preview-art time {
+    display: inline-flex;
+    align-items: center;
+    position: absolute;
+    bottom: 10px;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 5px 9px;
+    background: #090812de;
+    border-radius: 20px;
+}
+.preview-action { left: 10px; }
+.preview-art time { right: 10px; font-variant-numeric: tabular-nums; }
+.preview-play:hover .preview-action, .preview-play:focus-visible .preview-action { background: #7146df; }
+.preview-play strong { display: block; margin: 12px 14px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.preview-paid { display: inline-block; padding: 6px 14px 14px; color: #c8b4ff; font-size: 13px; font-weight: 600; text-decoration: none; }
+.preview-paid:hover { color: white; text-decoration: underline; }
+.preview-player {
+    margin: auto; padding: 0; background: #15151f; color: white; border: 1px solid #393849;
+    width: min(92vw, 740px); max-height: 92dvh; border-radius: 16px; overflow: auto;
+}
+.preview-player::backdrop { background: #06060de8; }
+.preview-player header, .preview-player footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.preview-player h3, .preview-player p { margin: 0; }
+.preview-player button { border: 0; border-radius: 10px; color: white; padding: 8px; background: #ffffff12; cursor: pointer; }
+.preview-player video { display: block; background: black; height: min(55dvh, 90vw); width: min(55dvh, 90vw); max-width: 100%; aspect-ratio: 1; margin: auto; object-fit: cover; object-position: left; }
+.preview-player video.both-eyes { object-fit: contain; width: 100%; }
+.preview-player p { color: #c7c6d4; padding: 12px 18px 0; font-size: 14px; }
+.preview-player .preview-paid { border-radius: 9px; padding: 10px 14px; background: #7146df; color: white; margin-left: auto; }

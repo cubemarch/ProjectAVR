@@ -21,3 +21,6 @@ public/media/*
 Dockerfile
 .dockerignore
 *.code-workspace
+
+services/censor/node_modules
+services/censor/model
