@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
+import { FPS } from '../services/censor/src/video.js';
 import { mountScenePreviews, parseDirectory } from '../server/routes/scene-previews.js';
 
 const row = {
@@ -35,7 +36,7 @@ test('gated and verified requests share only the directory cache, including byte
         render: async (source, part) => {
             calls++;
             assert.equal(source, 'private');
-            if (part.start === 36) throw Error('no model');
+            if (part.start === 3 * FPS) throw Error('no model');
             return Buffer.from('masked-' + part.start);
         }
     });
@@ -63,12 +64,12 @@ test('gated and verified requests share only the directory cache, including byte
     assert.equal((await get('ORIGINAL.MP4/')).status, 403);
     assert.equal((await get('original.mp4', { ...auth, range: 'bytes=0-5,9-10' })).status, 416);
     const manifest = await (await get('masked.m3u8')).text();
-    assert.match(manifest, /#EXTINF:0.250000,\n3.ts\n#EXT-X-ENDLIST/);
+    assert.ok(manifest.includes('#EXTINF:' + (Math.ceil(FPS / 4) / FPS).toFixed(6) + ',\n3.ts\n#EXT-X-ENDLIST'));
     assert.doesNotMatch(manifest, /original|private|amazonaws/);
     for (const headers of [auth, {}]) {
         const segment = await get('3.ts', headers);
         assert.match(segment.headers.get('cache-control'), /private, no-store/);
-        assert.equal(await segment.text(), 'masked-108');
+        assert.equal(await segment.text(), 'masked-' + (9 * FPS));
     }
     assert.equal(calls, 1);
     assert.equal((await get('1.ts')).status, 503);

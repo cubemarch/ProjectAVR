@@ -6,11 +6,13 @@ import { promisify } from 'node:util';
 import { detectVideoFrame, load } from './detect.js';
 
 export const MODEL_HASH = 'c15d8273adad2d0a92f014cc69ab2d6c311a06777a55545f2c4eb46f51911f0f';
-export const FPS = 12;
+// Limit work on small origins. Inference still covers every displayed frame.
+export const FPS = [4, 6, 8, 10, 12].includes(Number(process.env.AVR_PREVIEW_FPS))
+    ? Number(process.env.AVR_PREVIEW_FPS) : 12;
 export const SEGMENT_SECONDS = 3;
 const SIDE = 320;
 const STRIDE = SIDE * SIDE * 3;
-const CONTEXT = 2;
+const CONTEXT = Math.ceil(FPS / 6);
 const run = promisify(execFile);
 let loading;
 
@@ -107,7 +109,7 @@ export async function renderSegment(source, { start, count, total }) {
     const n = Math.min(total - start, count + CONTEXT) + lead;
     // All catalog sources are side-by-side. Only one eye is emitted, so a
     // guest never receives a second, unfiltered view or the source soundtrack.
-    const raw = await ffmpeg(['-ss', String((start - lead) / FPS), '-protocol_whitelist',
+    const raw = await ffmpeg(['-threads', '2', '-ss', String((start - lead) / FPS), '-protocol_whitelist',
         source.startsWith('https://') ? 'https,tls,tcp' : 'file', '-i', source, '-map', '0:v:0',
         '-vf', 'fps=' + FPS + ',crop=iw/2:ih:0:0,scale=320:320,tpad=stop_mode=clone:stop=3',
         '-frames:v', String(n), '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1']);
