@@ -116,7 +116,9 @@ export async function renderSegment(source, { start, count, total }) {
     if (raw.length !== n * STRIDE) throw Error('Incomplete segment');
     const filtered = await redactFrames(raw, lead, count);
     const segment = await ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '320x320', '-r', String(FPS),
-        '-i', 'pipe:0', '-an', '-map_metadata', '-1', '-c:v', 'libx264', '-preset', 'veryfast',
+        // Repeat already masked frames at a standard presentation cadence so
+        // MSE does not mistake a low source frame rate for a gap when seeking.
+        '-i', 'pipe:0', '-vf', 'fps=24', '-an', '-map_metadata', '-1', '-c:v', 'libx264', '-preset', 'veryfast',
         '-threads', '1', '-bf', '0', '-pix_fmt', 'yuv420p', '-output_ts_offset', String(start / FPS),
         '-muxdelay', '0', '-f', 'mpegts', 'pipe:1'], filtered);
     if (segment[0] !== 0x47 || segment.length % 188) throw Error('Invalid video output');
